@@ -10,4 +10,17 @@ public class AutoDiscoverPipeline : Pipeline
     [
         typeof(ExecuteAutoDiscoverStep),
     ];
+
+    public override string GetStateText()
+    {
+        return this.State switch
+        {
+            PipelineState.NotStarted => "AutoDiscover",
+            PipelineState.Running => "Searching for server... (click to cancel)",
+            PipelineState.Finished => $"Server found! (Connected to '{this.Context.AutoDiscover?.ServerBrand ?? "No name"}' at '{this.Context.GetServerUrl()}')",
+            PipelineState.Cancelled => "AutoDiscover",
+            PipelineState.Error => "Retry (AutoDiscover failed)",
+            _ => "AutoDiscover",
+        };
+    }
 }

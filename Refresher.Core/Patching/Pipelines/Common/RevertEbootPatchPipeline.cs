@@ -5,8 +5,7 @@ namespace Refresher.Core.Patching.Pipelines.Common;
 public class RevertEbootPatchPipeline : Pipeline
 {
     public override string Name => "Revert EBOOT Patch";
-
-    public override bool ReplacesEboot => true;
+    public override bool NeedsAccessor => true;
 
     protected override List<Type> StepTypes =>
     [
@@ -15,10 +14,16 @@ public class RevertEbootPatchPipeline : Pipeline
         typeof(RevertGameEbootFromBackupStep),
     ];
 
-    protected override Type? SetupAccessorStepType { get; }
-
-    public RevertEbootPatchPipeline(Type setupAccessorStepType)
+    public override string GetStateText()
     {
-        this.SetupAccessorStepType = setupAccessorStepType;
+        return this.State switch
+        {
+            PipelineState.NotStarted => "Revert Patch",
+            PipelineState.Running => "Reverting Patch... (click to cancel)",
+            PipelineState.Finished => $"Patch was reverted!",
+            PipelineState.Cancelled => "Revert Patch",
+            PipelineState.Error => "Retry (Revert failed)",
+            _ => "Revert Patch",
+        };
     }
 }

@@ -6,11 +6,8 @@ namespace Refresher.Core.Patching.Pipelines.Legacy;
 
 public class RPCS3PatchPipeline : Pipeline
 {
-    public override string Name => "RPCS3 Patch (any game)";
-
-    protected override Type SetupAccessorStepType => typeof(SetupEmulatorAccessorStep);
-    
-    public override string GuideLink => "https://docs.littlebigrefresh.com/rpcs3";
+    public override string Name => "Create RPCS3 patch for non-LBP game";
+    public override bool NeedsAccessor => true;
 
     protected override List<Type> StepTypes =>
     [
