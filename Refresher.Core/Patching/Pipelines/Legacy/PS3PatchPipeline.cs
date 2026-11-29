@@ -29,5 +29,8 @@ public class PS3PatchPipeline : Pipeline
         typeof(EncryptGameEbootStep),
         typeof(BackupGameEbootBeforeReplaceStep),
         typeof(UploadGameEbootStep),
+
+        // Last things post-patch
+        typeof(ShowPatchSuccessfulMessage),
     ];
 }

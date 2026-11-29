@@ -24,5 +24,8 @@ public class RPCS3PatchPipeline : Pipeline
         typeof(PrepareEbootPatchCreatorAndVerifyStep),
         typeof(ApplyPatchToEbootStep),
         // The patch creator will automatically write to the patch file. No upload steps are required.
+
+        // Last things post-patch
+        typeof(ShowPatchSuccessfulMessage),
     ];
 }

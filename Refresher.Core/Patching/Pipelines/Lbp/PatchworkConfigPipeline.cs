@@ -11,6 +11,9 @@ public abstract class PatchworkConfigPipeline : Pipeline
     [
         typeof(UploadPatchworkSprxStep),
         typeof(UploadPatchworkConfigurationStep),
+
+        // Last things post-patch
+        typeof(ShowPatchSuccessfulMessage),
     ];
 
     public override string GetStateText()

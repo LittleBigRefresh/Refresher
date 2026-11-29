@@ -178,40 +178,21 @@ public abstract class Pipeline : IAccessesPlatform
         
             PreviousInputStorage.Write(this.Context.UserInputs);
 
-            // TODO don't show this if the server doesn't specify a registration page URL via AutoDiscover v4
-            // TODO allow user to set this prompt to not show at all
-            QuestionResult result = this.Platform.Ask(
-                "Patch successful!\r\n\r\n" +
-                        "Some servers like Bonsai require registering an account to play. " +
-                        "Would you like to open the server's website?");
-
-            if (result == QuestionResult.Yes)
-            {
-                try
-                {
-                    Uri oldUri = new(this.Context.GetServerUrl());
-                    UriBuilder builder = new()
-                    {
-                        Host = oldUri.Host,
-                        Scheme = "https",
-                        Path = "/register",
-                        Port = 443,
-                    };
-
-                    this.Platform.OpenUrl(builder.Uri);
-                }
-                catch (Exception e)
-                {
-                    RefresherState.Logger.LogWarning(LogType.Platform, "Failed to open server URL: " + e);
-                    this.Platform.WarnPrompt("Sorry, we couldn't open the URL. You can usually reach it by using the same link as the one you gave to Refresher.");
-                }
-            }
+            this.OnSuccess();
         }
         else
         {
             RefresherState.Logger.LogError(LogType.Pipeline, $"Pipeline {this} failed!");
             this.State = PipelineState.Error;
         }
+    }
+
+    /// <summary>
+    /// Override if you want extra stuff once all steps finish successfully
+    /// </summary>
+    protected virtual void OnSuccess()
+    {
+        
     }
 
     private async Task<bool> RunListOfSteps(List<Step> steps, CancellationToken cancellationToken = default)

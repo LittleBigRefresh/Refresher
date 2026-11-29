@@ -5,7 +5,7 @@ namespace Refresher.Core.Patching.Pipelines.Lbp;
 
 public class LbpPS3PatchPipeline : Pipeline
 {
-    public override string Name => "LBP PS3 Patch";
+    public override string Name => "Patch LBP1/2/3 on PS3";
     public override bool NeedsAccessor => true;
 
     protected override List<Type> StepTypes =>
@@ -29,5 +29,8 @@ public class LbpPS3PatchPipeline : Pipeline
         typeof(UploadPatchworkSprxStep),
         typeof(UploadPatchworkConfigurationStep),
         typeof(UploadGameEbootStep),
+
+        // Last things post-patch
+        typeof(AskUserToRegisterStep),
     ];
 }
