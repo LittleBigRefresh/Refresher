@@ -138,8 +138,14 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         if(this.AutoDiscoverButton != null && this.Controller.AutoDiscoverPipeline != null)
         {
             // TODO ability to unlock AutoDiscover again, to re-enable this button without restarting Refresher
-            this.AutoDiscoverButton.Enabled = !isAnyPipelineRunning && !this.Controller.AutoDiscoverPipeline.IsRunning
-                && this.Controller.Context.AutoDiscover == null;
+            bool enableAutoDiscover = !((isAnyPipelineRunning && !this.Controller.AutoDiscoverPipeline.IsRunning)
+                || this.UsedAutoDiscover);
+
+            this.AutoDiscoverButton.Enabled = enableAutoDiscover;
+            if (this.ServerUrlInput != null)
+            {
+                this.ServerUrlInput.Input.Enabled = enableAutoDiscover;
+            }
 
             this.AutoDiscoverButton.Text = this.Controller.AutoDiscoverPipeline.GetStateText();
         }
@@ -419,8 +425,15 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         {
             try
             {
-                await this.Controller.ExecutePipeline(autoDiscoverPipeline);
-                this.UpdateFormState();
+                bool success = await this.Controller.ExecutePipeline(autoDiscoverPipeline);
+
+                if (success)
+                {
+                    this.UsedAutoDiscover = success;
+                    this.ServerUrlInput.Input.Text = autoDiscoverPipeline.Context.GetServerUrl();
+                    this.UpdateFormState();
+                }
+                
             }
             catch (Exception ex)
             {
@@ -441,8 +454,6 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             this.Platform.ErrorPrompt($"Cannot copy Join Key URL because this patch form does not seem to support it! Please report this as an issue!");
             return;
         }
-
-        // no need to check whether shorthand is empty, hopefully won't cause issues with creating the links below
         
         TextControl control = this.JoinKeyInput.Input;
         string key = control.Text;
