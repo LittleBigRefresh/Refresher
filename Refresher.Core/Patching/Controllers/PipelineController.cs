@@ -1,133 +1,164 @@
+using System.Diagnostics;
 using Refresher.Core.Patching.Pipelines;
 using Refresher.Core.Platform;
-using Refresher.Core.Verification.AutoDiscover;
+using Refresher.Core.Storage;
 
 namespace Refresher.Core.Patching.Controllers;
 
 /// <summary>
-/// A set of common utilities to assist in controlling a pipeline from a UI.
+/// Contains pipelines and other model stuff used by a particular patching form or page.
 /// </summary>
-public sealed class PipelineController : IAccessesPlatform
+public abstract class PipelineController : IAccessesPlatform
 {
-    private readonly Pipeline _pipeline;
-    private readonly Action<Action> _uiThread;
-    
-    private CancellationTokenSource? _cts;
-    private CancellationTokenSource? _autoDiscoverCts;
-    
-    public IPlatformInterface Platform => this._pipeline.Platform;
+    /// <summary>
+    /// Quickly summarizes what the pipelines in this controller do as a whole.
+    /// Used by window title bars, and generally as the name of whatever form this controller is used by.
+    /// </summary>
+    public abstract string Name { get; }
 
-    public PipelineController(Pipeline pipeline, Action<Action> uiThread)
+    /// <summary>
+    /// Empty = don't do any filtering, show all games regardless of their name
+    /// </summary>
+    public virtual string[] GameNameWhitelist { get; } = [];
+
+    /// <summary>
+    /// Used to create URLs unique to this controller, like the guide page URL, or the join key URL.
+    /// </summary>
+    public virtual string ShorthandUrlId { get; } = "";
+    public string GuideLink => $"https://docs.littlebigrefresh.com/{this.ShorthandUrlId}";
+
+    // These two are only here for compatibility with PipelineForm, may or may not get removed soon,
+    // depending on whether we completely replace PipelineForm or not.
+    public virtual bool UsesPatchwork => false;
+    public virtual TargetPlatform TargetPlatform => TargetPlatform.Any;
+
+    /// <summary>
+    /// Type of the pipeline which does the main operation of the form (usually this will be a patch pipeline).
+    /// This is also what Initialize() will currently use to determine the default pipeline for CurrentPipeline.
+    /// </summary>
+    /// <remarks>
+    /// Corresponds to PipelineCategory.Main
+    /// </remarks>
+    public abstract Type MainPipelineType { get; }
+
+    /// <summary>
+    /// Type of pipeline to use when reverting the patch done by the main pipeline.
+    /// Not all our forms have a revert option, so this is nullable.
+    /// </summary>
+    /// <remarks>
+    /// Corresponds to PipelineCategory.RevertPatch
+    /// </remarks>
+    public virtual Type? RevertPatchPipelineType { get; } = null;
+
+    /// <summary>
+    /// Type of pipeline to use when using AutoDiscover. This is not just AutoDiscoverPipeline incase a controller needs a pipeline
+    /// with additional steps for this.
+    /// </summary>
+    /// <remarks>
+    /// Corresponds to PipelineCategory.AutoDiscover
+    /// </remarks>
+    public virtual Type? AutoDiscoverPipelineType { get; } = null;
+
+    /// <summary>
+    /// Type of pipeline to use when downloading data from the target platform, usually game metadata to show.
+    /// </summary>
+    /// <remarks>
+    /// Corresponds to PipelineCategory.DownloadGameData
+    /// </remarks>
+    public virtual Type? DownloadGameDataPipelineType { get; } = null;
+
+    /// <summary>
+    /// The pipelines managed by this controller. No hard-coded fields here to avoid duplicate execution code.
+    /// </summary>
+    private Dictionary<PipelineCategory, Pipeline> _pipelines { get; } = [];
+
+    /// <summary>
+    /// The current pipeline being executed (or the last one that was executed), for stuff like progress bars.
+    /// </summary>
+    public Pipeline CurrentPipeline { get; protected set; } = null!;
+    public PipelineCategory CurrentPipelineCategory { get; protected set; } = PipelineCategory.Main;
+
+    /// <summary>
+    /// Contains data like user-entered inputs, AutoDiscover results, and other data shared, used, and partially set by the pipelines.
+    /// </summary>
+    public PipelineContext Context { get; protected set; } = null!;
+    public IPlatformInterface Platform => this.Context.Platform;
+    public bool EnableFormControls => this.CurrentPipeline.State != PipelineState.Running;
+
+    public PipelineController()
     {
-        this._pipeline = pipeline;
-        this._uiThread = uiThread;
+
     }
 
-    public bool PipelineRunning => this._cts != null;
-    public bool AutoDiscoverRunning => this._autoDiscoverCts != null;
-
-    public bool EnableControls => this._pipeline.State != PipelineState.Running;
-    
-    public string MainButtonText => this._pipeline.State switch
+    public void Initialize(IPlatformInterface platform)
     {
-        PipelineState.NotStarted => "Patch!",
-        PipelineState.Running => "Patching... (click to cancel)",
-        PipelineState.Finished => "Complete!",
-        PipelineState.Cancelled => "Patch!",
-        PipelineState.Error => "Retry (patch failed!)",
-        _ => throw new ArgumentOutOfRangeException(),
-    };
-
-    private string? _autoDiscoverButtonText;
-    public string AutoDiscoverButtonText
-    {
-        get
+        this.Context = new()
         {
-            if(this._autoDiscoverButtonText != null)
-                return this._autoDiscoverButtonText;
+            Platform = platform,
+            TargetPlatform = this.TargetPlatform,
+            GameNameWhitelist = this.GameNameWhitelist,
+            UserInputs = PreviousInputStorage.Inputs ?? new(), // load from file if available
+        };
 
-            if (this.AutoDiscoverRunning)
-                return "Running AutoDiscover... (click to cancel)";
-            
-            return "AutoDiscover";
-        }
+        // Build a dictionary mapping type -> pipeline for both the main type and the additional types.
+        // This way we don't need to duplicate execution code, and forms can easily either use hardcoded types,
+        // or use the controller's public type properties.
+        this.AddPipeline(this.MainPipelineType, PipelineCategory.Main);
+        this.AddPipeline(this.RevertPatchPipelineType, PipelineCategory.RevertPatch);
+        this.AddPipeline(this.AutoDiscoverPipelineType, PipelineCategory.AutoDiscover);
+        this.AddPipeline(this.DownloadGameDataPipelineType, PipelineCategory.DownloadGameData);
+
+        // Set current pipeline to the main one by default.
+        Pipeline? defaultPipeline = this.GetPipeline(PipelineCategory.Main);
+        Debug.Assert(defaultPipeline != null);
+
+        this.CurrentPipeline = defaultPipeline;
+        this.CurrentPipelineCategory = PipelineCategory.Main;
     }
 
-    public void CancelPipeline()
+    private void AddPipeline(Type? type, PipelineCategory category)
     {
-        this._cts?.Cancel();
-    }
-    
-    public void CancelAutoDiscover()
-    {
-        this._autoDiscoverCts?.Cancel();
-    }
+        if (type == null) return;
 
-    public void MainButtonClick()
-    {
-        if (this._pipeline.State == PipelineState.Running)
+        Debug.Assert(type.IsAssignableTo(typeof(Pipeline)));
+        if (this._pipelines.Any(p => p.Key == category))
         {
-            this.CancelPipeline();
+            RefresherState.Logger.LogTrace(LogType.PipelineController, $"Pipeline of category {category} is already initialized, skipping addition.");
             return;
         }
 
-        this._cts = new CancellationTokenSource();
-        
-        if (this._pipeline.State is PipelineState.Cancelled or PipelineState.Error or PipelineState.Finished)
-        {
-            this._pipeline.Reset();
-        }
-        
-        Task.Run(async () =>
-        {
-            try
-            {
-                this.Platform.PrepareThread();
-                await this._pipeline.ExecuteAsync(this._cts?.Token ?? CancellationToken.None);
-            }
-            catch (Exception ex)
-            {
-                this.Platform.ErrorPrompt($"Unhandled error while running pipeline {this._pipeline.Name}: {ex}");
-            }
-            finally
-            {
-                this.Platform.PrepareStopThread();
-            }
-        }, this._cts?.Token ?? CancellationToken.None);
+        Pipeline pipeline = (Pipeline)Activator.CreateInstance(type, this)!;
+        pipeline.Initialize(this.Context);
+
+        this._pipelines.Add(category, pipeline);
     }
 
-    public void AutoDiscoverButtonClick(string url, Action<AutoDiscoverResponse> onSuccess)
+    public async Task ExecutePipeline(PipelineCategory category)
     {
-        if (this._autoDiscoverCts != null)
+        Pipeline? pipeline = this.GetPipeline(category);
+        if (pipeline == null)
         {
-            this.CancelAutoDiscover();
+            this.Platform.ErrorPrompt($"Pipeline of category {category} was not defined, so we can't execute it! Please report this as an issue!");
             return;
         }
 
-        this._autoDiscoverCts = new CancellationTokenSource();
-        
-        Task.Run(async () =>
-        {
-            try
-            {
-                AutoDiscoverResponse? autoDiscover =
-                    await this._pipeline.InvokeAutoDiscoverAsync(url, this._autoDiscoverCts.Token);
+        this.CurrentPipeline = pipeline;
+        this.CurrentPipelineCategory = category;
+        await pipeline.ExecuteAsync();
+    }
 
-                if (autoDiscover != null)
-                {
-                    this._autoDiscoverButtonText = $"AutoDiscover [Connected to {autoDiscover.ServerBrand}]";
-                    this._uiThread.Invoke(() => onSuccess.Invoke(autoDiscover));
-                }
-            }
-            catch (Exception ex)
-            {
-                RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error while invoking autodiscover: {ex}");
-                SentrySdk.CaptureException(ex);
-            }
-            finally
-            {
-                this._autoDiscoverCts = null;
-            }
-        }, this._autoDiscoverCts.Token);
+    public Pipeline? GetPipeline(PipelineCategory category)
+    {
+        return this._pipelines.GetValueOrDefault(category);
+    }
+
+    public string GetPipelineStateText(PipelineCategory category)
+    {
+        return this.GetPipeline(category)?.GetStateText() ?? "Pipeline not found, lol";
+    }
+
+    public override string ToString()
+    {
+        return $"'{this.Name}' ({this.GetType().Name})";
     }
 }
