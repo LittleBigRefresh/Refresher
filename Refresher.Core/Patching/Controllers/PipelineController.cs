@@ -127,7 +127,7 @@ public abstract class PipelineController : IAccessesPlatform
         if (type == null) return null;
 
         Debug.Assert(type.IsAssignableTo(typeof(Pipeline)));
-        Pipeline pipeline = (Pipeline)Activator.CreateInstance(type, this)!;
+        Pipeline pipeline = (Pipeline)Activator.CreateInstance(type)!;
         pipeline.Initialize(this.Context);
 
         return pipeline;
