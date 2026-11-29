@@ -156,11 +156,18 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
         if(this.ConnectButton != null && this.Controller.TargetPlatformConnectPipeline != null)
         {
-            // No need to enable button if the user is connected, but maybe we do want an unlock option for this too in the future?
-            this.ConnectButton.Enabled = (!isAnyPipelineRunning || this.Controller.TargetPlatformConnectPipeline.IsRunning)
+            bool enableConnectionInput = (!isAnyPipelineRunning || this.Controller.TargetPlatformConnectPipeline.IsRunning)
                 && !this.IsConnectedToTarget;
 
+            // No need to enable button if the user is connected, but maybe we do want an unlock option for this too in the future?
+            this.ConnectButton.Enabled = enableConnectionInput;
             this.ConnectButton.Text = this.Controller.TargetPlatformConnectPipeline.GetStateText();
+
+            if (this.Rpcs3ConnectionInput != null)
+                this.Rpcs3ConnectionInput.DevHdd0Picker.Enabled = enableConnectionInput;
+
+            if (this.Ps3ConnectionInput != null)
+                this.Ps3ConnectionInput.Input.Enabled = enableConnectionInput;
         }
             
         if(this.RevertPatchButton != null && this.Controller.RevertPatchPipeline != null)
