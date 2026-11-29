@@ -27,7 +27,7 @@ public abstract class Step : IAccessesPlatform
 
     protected bool Failed { get; private set; }
 
-    public Task Fail(string reason)
+    public Task Fail(string? reason = null)
     {
         this.Failed = true;
         this.Pipeline.Fail(this, reason);

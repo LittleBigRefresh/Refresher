@@ -153,7 +153,7 @@ public abstract class Pipeline : IAccessesPlatform
         this._steps.Add(step);
     }
 
-    public async Task ExecuteAsync(CancellationTokenSource? cts = null)
+    public async Task<bool> ExecuteAsync(CancellationTokenSource? cts = null)
     {
         if (this.State != PipelineState.NotStarted)
         {
@@ -182,17 +182,11 @@ public abstract class Pipeline : IAccessesPlatform
         }
         else
         {
-            RefresherState.Logger.LogError(LogType.Pipeline, $"Pipeline {this} failed!");
+            // Error message was very likely already shown
             this.State = PipelineState.Error;
         }
-    }
 
-    /// <summary>
-    /// Override if you want extra stuff once all steps finish successfully
-    /// </summary>
-    protected virtual void OnSuccess()
-    {
-        
+        return success;
     }
 
     private async Task<bool> RunListOfSteps(List<Step> steps, CancellationToken cancellationToken = default)
@@ -232,6 +226,14 @@ public abstract class Pipeline : IAccessesPlatform
         return true;
     }
 
+    /// <summary>
+    /// Override if you want extra stuff once all steps finish successfully
+    /// </summary>
+    protected virtual void OnSuccess()
+    {
+        
+    }
+
     public void Cancel()
     {
         if (this.Cts == null) return;
@@ -243,9 +245,14 @@ public abstract class Pipeline : IAccessesPlatform
         this.Cts.Cancel();
     }
 
-    public void Fail(Step? step, string reason)
+    public void Fail(Step? step, string? reason)
     {
-        this.Platform.ErrorPrompt($"{step?.GetType().Name ?? "Pipeline"} failed: {reason}\n\nPatching cannot continue.");
+        // Useful to keep reason nullable, because the step might show the reason itself.
+        if (reason != null)
+        {
+            this.Platform.ErrorPrompt($"{step?.ToString() ?? this.ToString()} failed: {reason}\n\nPatching cannot continue.");
+        }
+        
         this.State = PipelineState.Error;
     }
 

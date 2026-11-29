@@ -150,8 +150,8 @@ public abstract class PipelineController : IAccessesPlatform
 
         this.CurrentPipeline = pipeline;
 
-        await pipeline.ExecuteAsync();
-        return true;
+        bool success = await pipeline.ExecuteAsync();
+        return success;
     }
 
     public void ResetAll()

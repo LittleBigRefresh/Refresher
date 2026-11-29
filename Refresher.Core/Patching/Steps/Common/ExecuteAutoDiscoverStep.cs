@@ -21,6 +21,10 @@ public class ExecuteAutoDiscoverStep : Step
         {
             this.Pipeline.AutoDiscover = autoDiscover;
         }
+        else
+        {
+            return this.Fail();
+        }
         
         return Task.CompletedTask;
     }
