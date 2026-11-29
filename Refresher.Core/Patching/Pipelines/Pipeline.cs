@@ -1,8 +1,9 @@
-using System.Collections.Frozen;
 using System.Diagnostics;
 using Refresher.Core.Accessors;
 using Refresher.Core.Patching.Steps;
-using Refresher.Core.Patching.Steps.Common;
+using Refresher.Core.Patching.Steps.PS3;
+using Refresher.Core.Patching.Steps.RPCS3;
+using Refresher.Core.Patching.Controllers;
 using Refresher.Core.Platform;
 using Refresher.Core.Storage;
 using Refresher.Core.Verification.AutoDiscover;
@@ -11,26 +12,44 @@ namespace Refresher.Core.Patching.Pipelines;
 
 public abstract class Pipeline : IAccessesPlatform
 {
+    /// <summary>
+    /// These are no longer used for window title bars (we use PipelineController.Name for that now),
+    /// so these names are now only used to quickly summarize what the pipeline actually does (e.g. "Patch game on PS3", or "Revert Eboot patch").
+    /// </summary>
     public abstract string Name { get; }
+
+    public IPlatformInterface Platform { 
+        get => this.Context.Platform;
+        set => this.Context.Platform = value;
+    }
+    internal List<GameInformation>? GameList { 
+        get => this.Context.GameList;
+        set => this.Context.GameList = value;
+    }
+    public AutoDiscoverResponse? AutoDiscover { 
+        get => this.Context.AutoDiscover;
+        set => this.Context.AutoDiscover = value;
+    }
+    public string[] GameNameWhitelist { 
+        get => this.Context.GameNameWhitelist;
+        set => this.Context.GameNameWhitelist = value;
+    }
+
+    /// <summary>
+    /// Initialized by PipelineController. Some info gets set by the controller (e.g. game name lists, user-entered inputs),
+    /// some gets set by its (other) pipelines (e.g. game list, AutoDiscover)
+    /// </summary>
+    public PipelineContext Context { get; set; } = null!;
     
-    public readonly Dictionary<string, string> Inputs = [];
-    public FrozenSet<StepInput> RequiredInputs { get; private set; } = null!;
+    // These are not in the context because we don't need to share them between pipelines.
+    // Every pipelines initiates them themselves, e.g. incase something happened to the game or target platform
+    // inbetween pipeline runs by the same controller.
+    public IPatcher? Patcher { get; set; }
+    public PatchAccessor? Accessor { get; set; }
+    public GameInformation? GameInformation { get; set; }
+    public EncryptionDetails? EncryptionDetails { get; set; }
+    public CancellationTokenSource? Cts { get; set; }
 
-    public IPlatformInterface Platform { get; private set; } = null!;
-
-    internal List<GameInformation>? GameList { get; set; } = null;
-    
-    public IPatcher? Patcher { get; internal set; }
-    public PatchAccessor? Accessor { get; internal set; }
-    public GameInformation? GameInformation { get; internal set; }
-    public EncryptionDetails? EncryptionDetails { get; internal set; }
-    public AutoDiscoverResponse? AutoDiscover { get; internal set; }
-
-    public virtual string? GuideLink => null;
-    public virtual string? ShorthandUrlId => null;
-
-    public virtual IEnumerable<string> GameNameFilters => [];
-    
     public PipelineState State { get; private set; } = PipelineState.NotStarted;
     
     public float Progress
@@ -41,51 +60,80 @@ public abstract class Pipeline : IAccessesPlatform
                 return 1;
             
             float completed = (this._currentStepIndex - 1) / (float)this._stepCount;
-            float currentStep = this._currentStep?.Progress ?? 0f;
+            float currentStep = this.CurrentStep?.Progress ?? 0f;
             float stepWeight = 1f / this._stepCount;
             
             return completed + currentStep * stepWeight;
         }
     }
 
-    public float CurrentProgress => this.State == PipelineState.Finished ? 1 : this._currentStep?.Progress ?? 0;
+    public float CurrentProgress => this.State == PipelineState.Finished ? 1 : this.CurrentStep?.Progress ?? 0;
 
-    protected virtual Type? SetupAccessorStepType => null;
-    public virtual bool ReplacesEboot => false;
+    public virtual bool NeedsAccessor => false;
 
     protected abstract List<Type> StepTypes { get; }
     private List<Step> _steps = [];
     
     private int _stepCount;
     private byte _currentStepIndex;
-    private Step? _currentStep;
+    public Step? CurrentStep { get; protected set; }
 
-    public void Initialize(IPlatformInterface platform)
+    public virtual string GetStateText()
     {
-        this.Platform = platform;
+        return this.State switch
+        {
+            // Most pipelines are patch pipelines, so default to terms related to patching
+            PipelineState.NotStarted => "Patch!",
+            PipelineState.Running => "Patching... (click to cancel)",
+            PipelineState.Finished => "Finished! (click to patch again)",
+            PipelineState.Cancelled => "Patch!",
+            PipelineState.Error => "Retry (Patch failed)",
+            _ => "Patch!",
+        };
+    }
 
-        List<StepInput> requiredInputs = [];
-        
+    // From now on, PipelineController will use NeedsAccessor to determine whether to add an accessor setup type.
+    public void Initialize(PipelineContext context)
+    {
+        this.Context = context;
         this._steps = new List<Step>(this.StepTypes.Count + 1);
-        
-        if(this.SetupAccessorStepType != null)
-            this.AddStep(requiredInputs, this.SetupAccessorStepType);
+
+        // If this patch is platform-dependent, and needs an accessor add the respective one based on the enum value
+        if (context.TargetPlatform != TargetPlatform.Any && this.NeedsAccessor)
+        {
+            // TODO maybe move this to a helper method?
+            Type? setupAccessorType = context.TargetPlatform switch
+            {
+                TargetPlatform.PS3 => typeof(SetupPS3AccessorStep),
+                TargetPlatform.RPCS3 => typeof(SetupEmulatorAccessorStep),
+                _ => null
+            };
+            
+            if (setupAccessorType == null)
+            {
+                RefresherState.Logger.LogWarning(LogType.Pipeline, $"Target platform {context.TargetPlatform} has no corresponding accessor, so pipeline {this} will not work! Please report this issue!");
+            }
+            else
+            {
+                RefresherState.Logger.LogDebug(LogType.Pipeline, $"Adding {context.TargetPlatform} accessor step {setupAccessorType} to pipeline {this}.");
+                this.AddStep(setupAccessorType);
+            }
+        }
 
         foreach (Type type in this.StepTypes)
-            this.AddStep(requiredInputs, type);
-        
-        this.RequiredInputs = requiredInputs.DistinctBy(i => i.Id).ToFrozenSet();
+        {
+            RefresherState.Logger.LogDebug(LogType.Pipeline, $"Adding regular patch step {type} to pipeline {this}.");
+            this.AddStep(type);
+        }
     }
 
     public void Reset()
     {
-        this.Inputs.Clear();
-
         this.State = PipelineState.NotStarted;
 
         this._stepCount = 0;
         this._currentStepIndex = 0;
-        this._currentStep = null;
+        this.CurrentStep = null;
 
         this.Patcher = null;
         if(this.Accessor is IDisposable disposable)
@@ -95,17 +143,16 @@ public abstract class Pipeline : IAccessesPlatform
         this.EncryptionDetails = null;
     }
 
-    private void AddStep(List<StepInput> requiredInputs, Type type)
+    private void AddStep(Type type)
     {
         Debug.Assert(type.IsAssignableTo(typeof(Step)));
 
         Step step = (Step)Activator.CreateInstance(type, this)!;
 
         this._steps.Add(step);
-        requiredInputs.AddRange(step.Inputs);
     }
 
-    public async Task ExecuteAsync(CancellationToken cancellationToken = default)
+    public async Task ExecuteAsync(CancellationTokenSource? cts = null)
     {
         if (this.State != PipelineState.NotStarted)
         {
@@ -113,48 +160,25 @@ public abstract class Pipeline : IAccessesPlatform
             throw new InvalidOperationException("Pipeline must be restarted before it can be executed again.");
         }
 
-        foreach (StepInput input in this.RequiredInputs)
-        {
-            if (!this.Inputs.TryGetValue(input.Id, out string? data))
-            {
-                this.State = PipelineState.Error;
-                throw new InvalidOperationException($"Input {input.Id} was not provided to the pipeline before execution.");
-            }
+        cts ??= new();
+        this.Cts = cts;
 
-            if (input.Required && string.IsNullOrWhiteSpace(data))
-            {
-                this.State = PipelineState.Error;
-                this.Platform.WarnPrompt($"Please fill out the required '{input.Name}' input before proceeding, as it is a required field.");
-                return;
-            }
-        }
-        
-        if(this.Inputs.Count != 0)
-            RefresherState.Logger.LogTrace(LogType.Pipeline, "Pipeline inputs:");
-        foreach ((string? key, string? value) in this.Inputs)
-        {
-            RefresherState.Logger.LogTrace(LogType.Pipeline, $"  '{key}' = '{value}'");
-        }
+        // Validation should be done by either the form or the pipeline steps (or both if you really want to).
 
         RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this.GetType().Name} started.");
         this.State = PipelineState.Running;
 
-        bool success = await this.RunListOfSteps(this._steps, cancellationToken);
+        bool success = await this.RunListOfSteps(this._steps, cts.Token);
 
         if (success)
         {
             RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this.GetType().Name} finished!");
             this.State = PipelineState.Finished;
         
-            PreviousInputStorage.ApplyFromPipeline(this);
-            PreviousInputStorage.Write();
+            PreviousInputStorage.Write(this.Context.UserInputs);
 
-            if (!this.Inputs.TryGetValue("url", out string? url))
-            {
-                this.Platform.InfoPrompt("Patch successful!");
-                return;
-            }
-            
+            // TODO don't show this if the server doesn't specify a registration page URL via AutoDiscover v4
+            // TODO allow user to set this prompt to not show at all
             QuestionResult result = this.Platform.Ask(
                 "Patch successful!\r\n\r\n" +
                         "Some servers like Bonsai require registering an account to play. " +
@@ -164,7 +188,7 @@ public abstract class Pipeline : IAccessesPlatform
             {
                 try
                 {
-                    Uri oldUri = new(url);
+                    Uri oldUri = new(this.Context.GetServerUrl());
                     UriBuilder builder = new()
                     {
                         Host = oldUri.Host,
@@ -182,6 +206,11 @@ public abstract class Pipeline : IAccessesPlatform
                 }
             }
         }
+        else
+        {
+            RefresherState.Logger.LogError(LogType.Pipeline, $"Pipeline {this} failed!");
+            this.State = PipelineState.Error;
+        }
     }
 
     private async Task<bool> RunListOfSteps(List<Step> steps, CancellationToken cancellationToken = default)
@@ -190,9 +219,9 @@ public abstract class Pipeline : IAccessesPlatform
         byte i = 1;
         foreach (Step step in steps)
         {
-            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Executing {step.GetType().Name}... ({i}/{steps.Count})");
+            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Executing step {step.GetType().Name}... ({i}/{steps.Count})");
             this._currentStepIndex = i;
-            this._currentStep = step;
+            this.CurrentStep = step;
 
             try
             {
@@ -221,9 +250,25 @@ public abstract class Pipeline : IAccessesPlatform
         return true;
     }
 
+    public void Cancel()
+    {
+        if (this.Cts == null) return;
+        if (this.State != PipelineState.Running)
+        {
+            RefresherState.Logger.LogDebug(LogType.Pipeline, $"Can't cancel pipeline if its state is {this.State}");
+            return;
+        }
+        this.Cts.Cancel();
+    }
+
     public void Fail(Step? step, string reason)
     {
         this.Platform.ErrorPrompt($"{step?.GetType().Name ?? "Pipeline"} failed: {reason}\n\nPatching cannot continue.");
         this.State = PipelineState.Error;
+    }
+
+    public override string ToString()
+    {
+        return $"'{this.Name}' ({this.GetType().Name})";
     }
 }
