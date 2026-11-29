@@ -253,6 +253,6 @@ public abstract class Pipeline : IAccessesPlatform
 
     public override string ToString()
     {
-        return $"'{this.Name}' ({this.GetType().Name})";
+        return $"{this.Name} ({this.GetType().Name})";
     }
 }
