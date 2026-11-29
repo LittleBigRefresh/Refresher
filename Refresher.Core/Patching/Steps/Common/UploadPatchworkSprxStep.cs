@@ -12,9 +12,9 @@ public class UploadPatchworkSprxStep : Step
 
     public override string Name { get; } = "Uploading Patchwork module";
     public override float Progress { get; protected set; }
-    public override async Task ExecuteAsync(CancellationToken cancellationToken = default)
+    public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        await PatchAccessor.TryAsync(this, async () =>
+        PatchAccessor.Try(this, () =>
         {
             const string pluginsFolder = "plugins/";
             const string sprxName = "patchwork.sprx";
@@ -40,20 +40,23 @@ public class UploadPatchworkSprxStep : Step
             }
             else
             {
-                await using Stream writeStream = this.Pipeline.Accessor.OpenWrite(sprxPath);
-                await using Stream? readStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(localSprxName);
+                using Stream writeStream = this.Pipeline.Accessor.OpenWrite(sprxPath);
+                using Stream? readStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(localSprxName);
 
                 if (readStream == null)
                 {
-                    await this.Fail($"The sprx file for {this.Pipeline.Accessor.GetType().Name} is missing from this build! " +
+                    this.Fail($"The sprx file for {this.Pipeline.Accessor.GetType().Name} is missing from this build! " +
                                     $"Please tell a developer on Discord/GitHub!");
                     
                     return;
+                    
                 }
 
-                await readStream.CopyToAsync(writeStream, cancellationToken);
-                await writeStream.FlushAsync(cancellationToken);
+                readStream.CopyToAsync(writeStream, cancellationToken);
+                writeStream.FlushAsync(cancellationToken);
             }
         });
+
+        return Task.CompletedTask;
     }
 }
