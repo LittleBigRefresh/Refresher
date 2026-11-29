@@ -77,6 +77,7 @@ public abstract class Pipeline : IAccessesPlatform
     private int _stepCount;
     private byte _currentStepIndex;
     public Step? CurrentStep { get; protected set; }
+    public bool IsRunning => this.State == PipelineState.Running;
 
     public virtual string GetStateText()
     {

@@ -92,6 +92,10 @@ public abstract class PipelineController : IAccessesPlatform
     /// </summary>
     public PipelineContext Context { get; protected set; } = null!;
     public IPlatformInterface Platform => this.Context.Platform;
+    public bool IsAnyPipelineRunning => this.MainPipeline.IsRunning
+        || (this.RevertPatchPipeline?.IsRunning ?? false)
+        || (this.AutoDiscoverPipeline?.IsRunning ?? false)
+        || (this.TargetPlatformConnectPipeline?.IsRunning ?? false);
 
     public PipelineController()
     {
