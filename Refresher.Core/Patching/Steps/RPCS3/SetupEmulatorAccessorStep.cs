@@ -13,7 +13,7 @@ public class SetupEmulatorAccessorStep : Step
 
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        string? devHdd0Path = this.UserInputs.EnteredServerUrl;
+        string? devHdd0Path = this.UserInputs.Rpcs3DevHdd0Path;
         if (string.IsNullOrWhiteSpace(devHdd0Path))
         {
             return this.Fail("You didn't specify your RPCS3 installation's dev_hdd0 folder path! Patching cannot continue.");
