@@ -1,3 +1,4 @@
+using Refresher.Core.Patching.Controllers;
 using Refresher.Core.Platform;
 using Refresher.Core.Verification.AutoDiscover;
 
