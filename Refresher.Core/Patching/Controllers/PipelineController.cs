@@ -40,7 +40,7 @@ public abstract class PipelineController : IAccessesPlatform
     /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
     protected abstract Type MainPipelineType { get; }
-    public Pipeline MainPipeline { get; protected set; } = null!; // Initialized pipeline
+    public Pipeline MainPipeline { get; protected set; } = null!; // Holds the automatically initialized pipeline
 
     /// <summary>
     /// Type of pipeline to use when reverting the patch done by the main pipeline.
@@ -50,7 +50,7 @@ public abstract class PipelineController : IAccessesPlatform
     /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
     protected virtual Type? RevertPatchPipelineType { get; } = null;
-    public Pipeline? RevertPatchPipeline { get; protected set; } // Initialized pipeline
+    public Pipeline? RevertPatchPipeline { get; protected set; } // Holds the automatically initialized pipeline, if type is not null
 
     /// <summary>
     /// Type of pipeline to use when using AutoDiscover. This is not just AutoDiscoverPipeline incase a controller needs a pipeline
@@ -65,7 +65,8 @@ public abstract class PipelineController : IAccessesPlatform
     /// Corresponds to PipelineCategory.AutoDiscover
     /// </remarks>
     protected virtual Type? AutoDiscoverPipelineType { get; } = null;
-    public Pipeline? AutoDiscoverPipeline { get; protected set; } // Initialized pipeline
+    public Pipeline? AutoDiscoverPipeline { get; protected set; } // Holds the automatically initialized pipeline, if type is not null
+
 
     /// <summary>
     /// Type of pipeline to use to connect to the target platform which you want to patch on, separately from the patch operation, and optionally to handle some things on connection.
@@ -80,7 +81,7 @@ public abstract class PipelineController : IAccessesPlatform
     /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
     protected virtual Type? TargetPlatformConnectPipelineType { get; } = null;
-    public Pipeline? TargetPlatformConnectPipeline { get; protected set; } // Initialized pipeline
+    public Pipeline? TargetPlatformConnectPipeline { get; protected set; } // Holds the automatically initialized pipeline, if type is not null
 
     /// <summary>
     /// The current pipeline being executed (or the last one that was executed), for stuff like progress bars.
@@ -118,10 +119,7 @@ public abstract class PipelineController : IAccessesPlatform
         this.TargetPlatformConnectPipeline = this.InitializePipeline(this.TargetPlatformConnectPipelineType);
 
         // Set current pipeline to the main one by default.
-        Pipeline? defaultPipeline = this.MainPipeline;
-        Debug.Assert(defaultPipeline != null);
-
-        this.CurrentPipeline = defaultPipeline;
+        this.CurrentPipeline = this.MainPipeline;
     }
 
     private Pipeline? InitializePipeline(Type? type)
@@ -131,7 +129,37 @@ public abstract class PipelineController : IAccessesPlatform
         Debug.Assert(type.IsAssignableTo(typeof(Pipeline)));
         Pipeline pipeline = (Pipeline)Activator.CreateInstance(type, this)!;
         pipeline.Initialize(this.Context);
+
         return pipeline;
+    }
+
+    /// <remarks>
+    /// CurrentPipeline will be set to the given pipeline, and the given pipeline will be executed,
+    /// even if it's not part of this controller. Usually, you'd want to get the pipeline you want directly via property,
+    /// validate it's not null and is ready (and report to the user if it's not), and then pass it to this method,
+    /// so we could automatically set CurrentPipeline to it.
+    /// </remarks>
+    /// <returns>Whether execution has succeeded</returns>
+    public async Task<bool> ExecutePipeline(Pipeline pipeline)
+    {
+        if (this.IsAnyPipelineRunning)
+        {
+            this.Platform.ErrorPrompt($"Cannot execute pipeline '{pipeline.Name}' if there are already other pipelines running! Cancel them, and then try again!");
+            return false;
+        }
+
+        this.CurrentPipeline = pipeline;
+
+        await pipeline.ExecuteAsync();
+        return true;
+    }
+
+    public void ResetAll()
+    {
+        this.MainPipeline.Reset();
+        this.RevertPatchPipeline?.Reset();
+        this.AutoDiscoverPipeline?.Reset();
+        this.TargetPlatformConnectPipeline?.Reset();
     }
 
     public override string ToString()
