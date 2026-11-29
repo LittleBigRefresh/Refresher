@@ -138,8 +138,8 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         if(this.AutoDiscoverButton != null && this.Controller.AutoDiscoverPipeline != null)
         {
             // TODO ability to unlock AutoDiscover again, to re-enable this button without restarting Refresher
-            bool enableAutoDiscover = !((isAnyPipelineRunning && !this.Controller.AutoDiscoverPipeline.IsRunning)
-                || this.UsedAutoDiscover);
+            bool enableAutoDiscover = (!isAnyPipelineRunning || this.Controller.AutoDiscoverPipeline.IsRunning)
+                && !this.UsedAutoDiscover;
 
             this.AutoDiscoverButton.Enabled = enableAutoDiscover;
             if (this.ServerUrlInput != null)
@@ -153,7 +153,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         if(this.ConnectButton != null && this.Controller.TargetPlatformConnectPipeline != null)
         {
             // No need to enable button if the user is connected, but maybe we do want an unlock option for this too in the future?
-            this.ConnectButton.Enabled = !isAnyPipelineRunning && !this.Controller.TargetPlatformConnectPipeline.IsRunning
+            this.ConnectButton.Enabled = (!isAnyPipelineRunning || this.Controller.TargetPlatformConnectPipeline.IsRunning)
                 && !this.IsConnectedToTarget;
 
             this.ConnectButton.Text = this.Controller.TargetPlatformConnectPipeline.GetStateText();
@@ -161,13 +161,13 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             
         if(this.RevertPatchButton != null && this.Controller.RevertPatchPipeline != null)
         {
-            this.RevertPatchButton.Enabled = !isAnyPipelineRunning && !this.Controller.RevertPatchPipeline.IsRunning;
+            this.RevertPatchButton.Enabled = !isAnyPipelineRunning || this.Controller.RevertPatchPipeline.IsRunning;
             this.RevertPatchButton.Text = this.Controller.RevertPatchPipeline.GetStateText();
         }
         
         if(this.PatchButton != null)
         {
-            this.PatchButton.Enabled = !isAnyPipelineRunning && !this.Controller.MainPipeline.IsRunning;
+            this.PatchButton.Enabled = !isAnyPipelineRunning || this.Controller.MainPipeline.IsRunning;
             this.PatchButton.Text = this.Controller.MainPipeline.GetStateText();
         }
     }
@@ -199,6 +199,12 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         if (connectPipeline == null)
         {
             RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot connect to your target platform, because the responsible pipeline is missing! Please report this as an issue!");
+            return;
+        }
+
+        if (connectPipeline.IsRunning)
+        {
+            connectPipeline.Cancel();
             return;
         }
         
@@ -306,6 +312,12 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
     {
         Pipeline mainPipeline = this.Controller.MainPipeline;
 
+        if (mainPipeline.IsRunning)
+        {
+            mainPipeline.Cancel();
+            return;
+        }
+
         if (this.ServerUrlInput == null)
         {
             RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot patch or reconfigure, because the server URL input field is missing! Please report this as an issue!");
@@ -374,6 +386,12 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot revert your patch, because the responsible pipeline is missing! Please report this as an issue!");
             return;
         }
+
+        if (revertPipeline.IsRunning)
+        {
+            revertPipeline.Cancel();
+            return;
+        }
         
         if (this.Controller.IsAnyPipelineRunning)
         {
@@ -404,6 +422,12 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         if (autoDiscoverPipeline == null)
         {
             this.Platform.ErrorPrompt($"Cannot execute AutoDiscover, because the responsible pipeline is missing! Please report this as an issue!");
+            return;
+        }
+
+        if (autoDiscoverPipeline.IsRunning)
+        {
+            autoDiscoverPipeline.Cancel();
             return;
         }
 

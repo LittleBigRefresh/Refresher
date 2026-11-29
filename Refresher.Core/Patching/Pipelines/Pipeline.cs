@@ -180,11 +180,6 @@ public abstract class Pipeline : IAccessesPlatform
 
             this.OnSuccess();
         }
-        else
-        {
-            // Error message was very likely already shown
-            this.State = PipelineState.Error;
-        }
 
         return success;
     }

@@ -142,12 +142,6 @@ public abstract class PipelineController : IAccessesPlatform
     /// <returns>Whether execution has succeeded</returns>
     public async Task<bool> ExecutePipeline(Pipeline pipeline)
     {
-        if (this.IsAnyPipelineRunning)
-        {
-            this.Platform.ErrorPrompt($"Cannot execute pipeline '{pipeline.Name}' if there are already other pipelines running! Cancel them, and then try again!");
-            return false;
-        }
-
         this.CurrentPipeline = pipeline;
 
         bool success = await pipeline.ExecuteAsync();
