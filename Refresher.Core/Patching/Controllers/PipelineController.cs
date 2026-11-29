@@ -34,49 +34,55 @@ public abstract class PipelineController : IAccessesPlatform
 
     /// <summary>
     /// Type of the pipeline which does the main operation of the form (usually this will be a patch pipeline).
-    /// This is also what Initialize() will currently use to determine the default pipeline for CurrentPipeline.
+    /// 
+    /// <br/><br/>
+    /// 
+    /// Override this type in sub-class to specify your wanted main pipeline, the Initialize() method of PipelineController
+    /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
-    /// <remarks>
-    /// Corresponds to PipelineCategory.Main
-    /// </remarks>
-    public abstract Type MainPipelineType { get; }
+    protected abstract Type MainPipelineType { get; }
+    public Pipeline MainPipeline { get; protected set; } = null!; // Initialized pipeline
 
     /// <summary>
     /// Type of pipeline to use when reverting the patch done by the main pipeline.
     /// Not all our forms have a revert option, so this is nullable.
+    /// <br/><br/>
+    /// Override this type in sub-class to specify your wanted patch revert pipeline, the Initialize() method of PipelineController
+    /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
-    /// <remarks>
-    /// Corresponds to PipelineCategory.RevertPatch
-    /// </remarks>
-    public virtual Type? RevertPatchPipelineType { get; } = null;
+    protected virtual Type? RevertPatchPipelineType { get; } = null;
+    public Pipeline? RevertPatchPipeline { get; protected set; } // Initialized pipeline
 
     /// <summary>
     /// Type of pipeline to use when using AutoDiscover. This is not just AutoDiscoverPipeline incase a controller needs a pipeline
     /// with additional steps for this.
+    /// 
+    /// <br/><br/>
+    /// 
+    /// Override this type in sub-class to specify your wanted patch revert pipeline, the Initialize() method of PipelineController
+    /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
     /// <remarks>
     /// Corresponds to PipelineCategory.AutoDiscover
     /// </remarks>
-    public virtual Type? AutoDiscoverPipelineType { get; } = null;
+    protected virtual Type? AutoDiscoverPipelineType { get; } = null;
+    public Pipeline? AutoDiscoverPipeline { get; protected set; } // Initialized pipeline
 
     /// <summary>
     /// Type of pipeline to use when downloading data from the target platform, usually game metadata to show.
+    /// 
+    /// <br/><br/>
+    /// 
+    /// Override this type in sub-class to specify your wanted game metadata download pipeline, the Initialize() method of PipelineController
+    /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
-    /// <remarks>
-    /// Corresponds to PipelineCategory.DownloadGameData
-    /// </remarks>
-    public virtual Type? DownloadGameDataPipelineType { get; } = null;
-
-    /// <summary>
-    /// The pipelines managed by this controller. No hard-coded fields here to avoid duplicate execution code.
-    /// </summary>
-    private Dictionary<PipelineCategory, Pipeline> _pipelines { get; } = [];
+    protected virtual Type? DownloadGameDataPipelineType { get; } = null;
+    public Pipeline? DownloadGameDataPipeline { get; protected set; } // Initialized pipeline
 
     /// <summary>
     /// The current pipeline being executed (or the last one that was executed), for stuff like progress bars.
     /// </summary>
     public Pipeline CurrentPipeline { get; protected set; } = null!;
-    public PipelineCategory CurrentPipelineCategory { get; protected set; } = PipelineCategory.Main;
 
     /// <summary>
     /// Contains data like user-entered inputs, AutoDiscover results, and other data shared, used, and partially set by the pipelines.
@@ -103,58 +109,26 @@ public abstract class PipelineController : IAccessesPlatform
         // Build a dictionary mapping type -> pipeline for both the main type and the additional types.
         // This way we don't need to duplicate execution code, and forms can easily either use hardcoded types,
         // or use the controller's public type properties.
-        this.AddPipeline(this.MainPipelineType, PipelineCategory.Main);
-        this.AddPipeline(this.RevertPatchPipelineType, PipelineCategory.RevertPatch);
-        this.AddPipeline(this.AutoDiscoverPipelineType, PipelineCategory.AutoDiscover);
-        this.AddPipeline(this.DownloadGameDataPipelineType, PipelineCategory.DownloadGameData);
+        this.MainPipeline = this.InitializePipeline(this.MainPipelineType)!;
+        this.RevertPatchPipeline = this.InitializePipeline(this.RevertPatchPipelineType);
+        this.AutoDiscoverPipeline = this.InitializePipeline(this.AutoDiscoverPipelineType);
+        this.DownloadGameDataPipeline = this.InitializePipeline(this.DownloadGameDataPipelineType);
 
         // Set current pipeline to the main one by default.
-        Pipeline? defaultPipeline = this.GetPipeline(PipelineCategory.Main);
+        Pipeline? defaultPipeline = this.MainPipeline;
         Debug.Assert(defaultPipeline != null);
 
         this.CurrentPipeline = defaultPipeline;
-        this.CurrentPipelineCategory = PipelineCategory.Main;
     }
 
-    private void AddPipeline(Type? type, PipelineCategory category)
+    private Pipeline? InitializePipeline(Type? type)
     {
-        if (type == null) return;
+        if (type == null) return null;
 
         Debug.Assert(type.IsAssignableTo(typeof(Pipeline)));
-        if (this._pipelines.Any(p => p.Key == category))
-        {
-            RefresherState.Logger.LogTrace(LogType.PipelineController, $"Pipeline of category {category} is already initialized, skipping addition.");
-            return;
-        }
-
         Pipeline pipeline = (Pipeline)Activator.CreateInstance(type, this)!;
         pipeline.Initialize(this.Context);
-
-        this._pipelines.Add(category, pipeline);
-    }
-
-    public async Task ExecutePipeline(PipelineCategory category)
-    {
-        Pipeline? pipeline = this.GetPipeline(category);
-        if (pipeline == null)
-        {
-            this.Platform.ErrorPrompt($"Pipeline of category {category} was not defined, so we can't execute it! Please report this as an issue!");
-            return;
-        }
-
-        this.CurrentPipeline = pipeline;
-        this.CurrentPipelineCategory = category;
-        await pipeline.ExecuteAsync();
-    }
-
-    public Pipeline? GetPipeline(PipelineCategory category)
-    {
-        return this._pipelines.GetValueOrDefault(category);
-    }
-
-    public string GetPipelineStateText(PipelineCategory category)
-    {
-        return this.GetPipeline(category)?.GetStateText() ?? "Pipeline not found, lol";
+        return pipeline;
     }
 
     public override string ToString()

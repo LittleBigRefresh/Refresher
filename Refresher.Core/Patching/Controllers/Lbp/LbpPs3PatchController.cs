@@ -11,8 +11,8 @@ public class LbpPs3PatchController() : PipelineController()
     public override bool UsesPatchwork => true;
     public override TargetPlatform TargetPlatform => TargetPlatform.PS3;
 
-    public override Type MainPipelineType => typeof(LbpPS3PatchPipeline);
-    public override Type RevertPatchPipelineType => typeof(RevertEbootPatchPipeline);
-    public override Type AutoDiscoverPipelineType => typeof(AutoDiscoverPipeline);
-    public override Type DownloadGameDataPipelineType => typeof(DownloadGameListPipeline);
+    protected override Type MainPipelineType => typeof(LbpPS3PatchPipeline);
+    protected override Type RevertPatchPipelineType => typeof(RevertEbootPatchPipeline);
+    protected override Type AutoDiscoverPipelineType => typeof(AutoDiscoverPipeline);
+    protected override Type DownloadGameDataPipelineType => typeof(DownloadGameListPipeline);
 }
