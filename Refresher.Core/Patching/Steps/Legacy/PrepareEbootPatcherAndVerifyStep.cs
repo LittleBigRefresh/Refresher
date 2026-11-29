@@ -1,4 +1,3 @@
-using Refresher.Core.Patching;
 using Refresher.Core.Patching.Pipelines;
 using Refresher.Core.Verification;
 
@@ -9,16 +8,15 @@ public class PrepareEbootPatcherAndVerifyStep : Step
     public PrepareEbootPatcherAndVerifyStep(Pipeline pipeline) : base(pipeline)
     {}
 
-    public override List<StepInput> Inputs =>
-    [
-        CommonStepInputs.ServerUrl,
-    ];
-
     public override string Name { get; } = "Preparing PS3 EBOOT patcher";
     public override float Progress { get; protected set; }
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        string url = this.Pipeline.Inputs["url"];
+        string? url = this.UserInputs.EnteredServerUrl;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return this.Fail("You didn't specify the server URL to patch to! Patching cannot continue.");
+        }
 
         EbootPatcher patcher = new(File.Open(this.Game.DecryptedEbootPath!, FileMode.Open, FileAccess.ReadWrite));
 

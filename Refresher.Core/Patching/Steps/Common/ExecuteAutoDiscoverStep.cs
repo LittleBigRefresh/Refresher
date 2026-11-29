@@ -1,7 +1,4 @@
-using Refresher.Core.Accessors;
-using Refresher.Core.Patching;
 using Refresher.Core.Patching.Pipelines;
-using Refresher.Core.Verification;
 using Refresher.Core.Verification.AutoDiscover;
 
 namespace Refresher.Core.Patching.Steps.Common;
@@ -15,7 +12,7 @@ public class ExecuteAutoDiscoverStep : Step
     public override float Progress { get; protected set; }
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        string? enteredUrl = this.UserEntered.EnteredServerUrl;
+        string? enteredUrl = this.UserInputs.EnteredServerUrl;
         if (string.IsNullOrWhiteSpace(enteredUrl))
             return this.Fail("Can't use AutoDiscover if no server URL was given!");
 

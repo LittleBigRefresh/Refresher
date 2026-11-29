@@ -8,17 +8,16 @@ public class OutputElfStep : Step
     public OutputElfStep(Pipeline pipeline) : base(pipeline)
     {}
 
-    public override List<StepInput> Inputs =>
-    [
-        CommonStepInputs.ElfOutput,
-    ];
-
     public override string Name { get; } = "Deploying patched EBOOT.ELF";
     public override float Progress { get; protected set; }
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        string elfOutput = this.Inputs.First().GetValueFromPipeline(this.Pipeline);
-        if (File.Exists(elfOutput) && this.Platform.Ask("The output EBOOT already exists. Would you like to replace it?") == QuestionResult.No)
+        string? elfOutput = this.UserInputs.OutputElfPath;
+        if (string.IsNullOrWhiteSpace(elfOutput))
+        {
+            return this.Fail("You didn't specify the path where we should save the patched ELF file! Patching cannot continue.");
+        }
+        else if (File.Exists(elfOutput) && this.Platform.Ask("The output EBOOT already exists. Would you like to replace it?") == QuestionResult.No)
         {
             return Task.CompletedTask;
         }

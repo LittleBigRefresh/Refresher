@@ -1,5 +1,4 @@
 ﻿using Refresher.Core.Accessors;
-using Refresher.Core.Patching;
 using Refresher.Core.Patching.Pipelines;
 
 namespace Refresher.Core.Patching.Steps.Common;
@@ -11,7 +10,7 @@ public class DownloadGameListStep : Step
 
     public override string Name { get; } = "Downloading info about your games";
     public override float Progress { get; protected set; }
-    public override async Task ExecuteAsync(CancellationToken cancellationToken = default)
+    public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
         this.Pipeline.GameList = [];
 
@@ -39,10 +38,10 @@ public class DownloadGameListStep : Step
                 try
                 {
                     DownloadParamSfoStep paramStep = new(this.Pipeline);
-                    await paramStep.ExecuteAsync(cancellationToken);
+                    paramStep.ExecuteAsync(cancellationToken);
 
                     DownloadIconStep iconStep = new(this.Pipeline);
-                    await iconStep.ExecuteAsync(cancellationToken);
+                    iconStep.ExecuteAsync(cancellationToken);
 
                     break;
                 }
@@ -51,7 +50,7 @@ public class DownloadGameListStep : Step
                     RefresherState.Logger.LogWarning(LogType.InfoRetrieval, $"Failed to get information for '{game.TitleId}'. {tries} tries remaining...");
                     RefresherState.Logger.LogWarning(LogType.InfoRetrieval, e.ToString());
                     if (isConsole)
-                        await Task.Delay(5000, cancellationToken);
+                        Task.Delay(5000, cancellationToken);
                 }
             }
 
@@ -61,15 +60,17 @@ public class DownloadGameListStep : Step
             }
 
             if (isConsole)
-                await Task.Delay(100, cancellationToken);
+                Task.Delay(100, cancellationToken);
             
             this.Progress = i++ / (float)games.Count;
 
-            List<string> filters = this.Pipeline.GameNameFilters.ToList();
+            List<string> filters = this.Pipeline.GameNameWhitelist.ToList();
             if(filters.Count <= 0 || filters.Any(f => game.Name?.Contains(f, StringComparison.InvariantCultureIgnoreCase) ?? false))
                 this.Pipeline.GameList.Add(game);
         }
 
         this.Pipeline.GameInformation = null;
+
+        return Task.CompletedTask;
     }
 }
