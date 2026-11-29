@@ -9,23 +9,21 @@ public class DownloadGameListPipeline : Pipeline
 
     protected override List<Type> StepTypes =>
     [
+        // Accessor setup step will be added here automatically, so we'll test connection using it,
+        // and then we'll download the game list.
         typeof(DownloadGameListStep),
-        // Might want to probably execute more steps here in the future
-        // (e.g. download patchwork config before/after game list so the user could choose whether to 
-        // fill in options from there instead of our local inputs.ini), so having this be in its own pipeline
-        // might get more usecases than just simplicity soon.
     ];
 
     public override string GetStateText()
     {
         return this.State switch
         {
-            PipelineState.NotStarted => "Download game data",
-            PipelineState.Running => "Downloading game data... (click to cancel)",
-            PipelineState.Finished => $"Game data download finished",
-            PipelineState.Cancelled => "Download game data",
-            PipelineState.Error => "Retry (Game data download failed)",
-            _ => "Download game data",
+            PipelineState.NotStarted => "Connect",
+            PipelineState.Running => "Connecting... (click to cancel)",
+            PipelineState.Finished => $"Connected!",
+            PipelineState.Cancelled => "Connect",
+            PipelineState.Error => "Retry (connection failed)",
+            _ => "Connect",
         };
     }
 }

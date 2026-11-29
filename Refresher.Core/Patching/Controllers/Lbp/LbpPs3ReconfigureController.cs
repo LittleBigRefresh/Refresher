@@ -14,4 +14,5 @@ public class LbpPs3ReconfigureController() : PipelineController()
     // This controller doesn't revert Eboots, and also doesn't show game metadata
     protected override Type MainPipelineType => typeof(PatchworkPS3ConfigPipeline);
     protected override Type AutoDiscoverPipelineType => typeof(AutoDiscoverPipeline);
+    protected override Type TargetPlatformConnectPipelineType => typeof(TestAccessorPipeline);
 }
