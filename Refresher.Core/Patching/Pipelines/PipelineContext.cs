@@ -18,7 +18,7 @@ public class PipelineContext
     /// List of game data downloaded by a pipeline using a platform accessor. Null = not downloaded yet;
     /// empty = user has no games.
     /// </summary>
-    internal List<GameInformation>? GameList { get; set; }
+    public List<GameInformation>? GameList { get; set; }
 
     /// <summary>
     /// Server-specific patch data downloaded from the user's specified server by a pipeline.
