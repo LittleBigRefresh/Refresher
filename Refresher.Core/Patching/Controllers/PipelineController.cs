@@ -68,10 +68,11 @@ public abstract class PipelineController : IAccessesPlatform
     public Pipeline? AutoDiscoverPipeline { get; protected set; } // Initialized pipeline
 
     /// <summary>
-    /// Type of pipeline to use to connect to the target platform which you want to patch on. Useful to validate the entered connection data
-    /// (e.g. console IP address, RPCS3 dev_hdd0 path), but can also be used for specific stuff to do on connection, like downloading game metadata
-    /// (incase your patch method requires selecting a game), or downloading existing patches incase that eventually becomes useful.
-    /// Not all our forms need to handle connection to a target platform, so this is nullable and optional.
+    /// Type of pipeline to use to connect to the target platform which you want to patch on, separately from the patch operation, and optionally to handle some things on connection.
+    /// Useful to simply validate the user's entered connection data (e.g. console IP address, RPCS3 dev_hdd0 path),
+    /// but can also be used for specific stuff to do on connection, like downloading game metadata (incase your patch method requires selecting a game),
+    /// or other potential similar tasks.
+    /// Not all our forms need to handle or validate connection to a target platform, so this is nullable and optional.
     /// 
     /// <br/><br/>
     /// 
@@ -107,9 +108,6 @@ public abstract class PipelineController : IAccessesPlatform
             UserInputs = PreviousInputStorage.Inputs ?? new(), // load from file if available
         };
 
-        // Build a dictionary mapping type -> pipeline for both the main type and the additional types.
-        // This way we don't need to duplicate execution code, and forms can easily either use hardcoded types,
-        // or use the controller's public type properties.
         this.MainPipeline = this.InitializePipeline(this.MainPipelineType)!;
         this.RevertPatchPipeline = this.InitializePipeline(this.RevertPatchPipelineType);
         this.AutoDiscoverPipeline = this.InitializePipeline(this.AutoDiscoverPipelineType);
