@@ -20,6 +20,11 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
     protected Pipeline CurrentPipeline => this.Controller.CurrentPipeline;
     protected PipelineController Controller { get; }
 
+    protected Ps3ConnectionInput Ps3ConnectionInput { get; set; }
+    protected Rpcs3ConnectionInput Rpcs3ConnectionInput { get; set; }
+    protected Button? ConnectButton => this.Ps3ConnectionInput?.LabelRow.SideButton
+        ?? this.Rpcs3ConnectionInput?.LabelRow.SideButton;
+
     protected Button? PatchButton { get; set; }
     protected Button? RevertPatchButton { get; set; }
     protected Button? AutoDiscoverButton => this.ServerUrlInput?.AutoDiscoverButton;
@@ -27,7 +32,6 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
     protected PatchLogDisplay LogDisplay { get; set; } = new();
     
     protected TableLayout FormLayout { get; set; } = new();
-    protected virtual Button? ConnectButton => null;
     protected GameListDropdown? GamesDropDown { get; set; }
 
     // We need references to these so we can easily access their values when filling them into the pipeline,
@@ -186,11 +190,16 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         inputs.EnteredServerUrl = this.ServerUrlInput?.Input.Text;
         inputs.EnteredJoinKey = this.JoinKeyInput?.Input.Text;
         inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey;
+        inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath;
+        inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text;
 
         this.AddFormInputsToController();
     }
 
-    protected abstract void AddFormInputsToController();
+    protected virtual void AddFormInputsToController()
+    {
+        // For additional inputs not already handled above
+    }
     
     protected virtual void OnConnect(object? sender, EventArgs e)
     {

@@ -1,9 +1,6 @@
 using Eto.Drawing;
 using Eto.Forms;
 using Refresher.Core.Patching.Controllers.Lbp;
-using Refresher.Core.Patching.Pipelines;
-using Refresher.Core.Patching.Pipelines.Lbp;
-using Refresher.Core.Patching.Steps;
 using Refresher.UI.Items;
 
 namespace Refresher.UI.PatchForms;
@@ -13,8 +10,6 @@ public class LbpPS3ReconfigureForm : PipelineForm
     // TODO replace with PipelineController once we move the hardcoded steps from the base Pipeline class (e.g. AutoDiscover, eboot revert),
     // and once we make PipelineController (and superclasses of it) manage all the pipelines we need per form
     protected override Type ControllerType => typeof(LbpPs3ReconfigureController);
-    protected Ps3ConnectionInput ConnectionInput { get; set; }
-    protected override Button? ConnectButton => this.ConnectionInput?.LabelRow.SideButton;
 
     public LbpPS3ReconfigureForm() : this(null)
     {
@@ -25,7 +20,7 @@ public class LbpPS3ReconfigureForm : PipelineForm
     {
         // Init and add the GUI components
         this.Content = new StackLayout([
-            new((this.ConnectionInput = new Ps3ConnectionInput(this.OnConnect)).Row),
+            new((this.Ps3ConnectionInput = new Ps3ConnectionInput(this.OnConnect)).Row),
             new((this.ServerUrlInput = new ServerUrlInput(this.OnAutoDiscoverClick)).Row),
             new((this.JoinKeyInput = new JoinKeyInput(this.OnCopyJoinKeyClick)).Row),
 
@@ -44,13 +39,5 @@ public class LbpPS3ReconfigureForm : PipelineForm
             VerticalContentAlignment = VerticalAlignment.Stretch,
             Size = new Size(-1, -1),
         };
-    }
-
-    // TODO adjust this when we replace StepInputs with the UserEnteredInputs class,
-    // which will store all inputs using their own props, instead of a dictionary.
-    protected override void AddFormInputsToController()
-    {
-        UserEnteredInputs inputs = this.Controller.Context.UserInputs;
-        inputs.ConsoleIP = this.ConnectionInput.Input.Text;
     }
 }

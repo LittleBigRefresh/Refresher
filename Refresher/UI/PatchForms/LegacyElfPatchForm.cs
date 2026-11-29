@@ -3,8 +3,6 @@ using Eto.Drawing;
 using Eto.Forms;
 using Refresher.Core.Patching.Controllers.Legacy;
 using Refresher.Core.Patching.Pipelines;
-using Refresher.Core.Patching.Pipelines.Legacy;
-using Refresher.Core.Patching.Steps;
 using Refresher.UI.Items;
 
 namespace Refresher.UI.PatchForms;
@@ -61,8 +59,6 @@ public class LegacyElfPatchForm : PipelineForm
         };
     }
 
-    // TODO adjust this when we replace StepInputs with the UserEnteredInputs class,
-    // which will store all inputs using their own props, instead of a dictionary.
     protected override void AddFormInputsToController()
     {
         UserEnteredInputs inputs = this.Controller.Context.UserInputs;
