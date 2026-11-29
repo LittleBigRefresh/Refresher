@@ -14,7 +14,7 @@ public class LbpRPCS3ReconfigureForm : PipelineForm
     // and once we make PipelineController (and superclasses of it) manage all the pipelines we need per form
     protected override Type ControllerType => typeof(LbpRpcs3ReconfigureController);
     protected Rpcs3ConnectionInput ConnectionInput { get; set; }
-    protected override Button? ConnectButton => this.ConnectionInput.LabelRow.SideButton;
+    protected override Button? ConnectButton => this.ConnectionInput?.LabelRow.SideButton;
 
     public LbpRPCS3ReconfigureForm() : this(null)
     {
