@@ -34,10 +34,9 @@ public abstract class PipelineController : IAccessesPlatform
 
     /// <summary>
     /// Type of the pipeline which does the main operation of the form (usually this will be a patch pipeline).
-    /// 
     /// <br/><br/>
     /// 
-    /// Override this type in sub-class to specify your wanted main pipeline, the Initialize() method of PipelineController
+    /// Override this type in your sub-class to specify your wanted main pipeline, the Initialize() method of PipelineController
     /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
     protected abstract Type MainPipelineType { get; }
@@ -45,9 +44,9 @@ public abstract class PipelineController : IAccessesPlatform
 
     /// <summary>
     /// Type of pipeline to use when reverting the patch done by the main pipeline.
-    /// Not all our forms have a revert option, so this is nullable.
+    /// Not all our forms have a revert option, so this is nullable and optional.
     /// <br/><br/>
-    /// Override this type in sub-class to specify your wanted patch revert pipeline, the Initialize() method of PipelineController
+    /// Override this type in your sub-class to specify your wanted patch revert pipeline, the Initialize() method of PipelineController
     /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
     protected virtual Type? RevertPatchPipelineType { get; } = null;
@@ -55,11 +54,11 @@ public abstract class PipelineController : IAccessesPlatform
 
     /// <summary>
     /// Type of pipeline to use when using AutoDiscover. This is not just AutoDiscoverPipeline incase a controller needs a pipeline
-    /// with additional steps for this.
+    /// with additional steps for this. Not all our forms need any AutoDiscover implementation, so this is nullable and optional.
     /// 
     /// <br/><br/>
     /// 
-    /// Override this type in sub-class to specify your wanted patch revert pipeline, the Initialize() method of PipelineController
+    /// Override this type in your sub-class to specify your wanted patch revert pipeline, the Initialize() method of PipelineController
     /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
     /// <remarks>
@@ -69,15 +68,18 @@ public abstract class PipelineController : IAccessesPlatform
     public Pipeline? AutoDiscoverPipeline { get; protected set; } // Initialized pipeline
 
     /// <summary>
-    /// Type of pipeline to use when downloading data from the target platform, usually game metadata to show.
+    /// Type of pipeline to use to connect to the target platform which you want to patch on. Useful to validate the entered connection data
+    /// (e.g. console IP address, RPCS3 dev_hdd0 path), but can also be used for specific stuff to do on connection, like downloading game metadata
+    /// (incase your patch method requires selecting a game), or downloading existing patches incase that eventually becomes useful.
+    /// Not all our forms need to handle connection to a target platform, so this is nullable and optional.
     /// 
     /// <br/><br/>
     /// 
-    /// Override this type in sub-class to specify your wanted game metadata download pipeline, the Initialize() method of PipelineController
+    /// Override this type in your sub-class to specify your wanted game metadata download pipeline, the Initialize() method of PipelineController
     /// will automatically initialize the corresponding Pipeline object.
     /// </summary>
-    protected virtual Type? DownloadGameDataPipelineType { get; } = null;
-    public Pipeline? DownloadGameDataPipeline { get; protected set; } // Initialized pipeline
+    protected virtual Type? TargetPlatformConnectPipelineType { get; } = null;
+    public Pipeline? TargetPlatformConnectPipeline { get; protected set; } // Initialized pipeline
 
     /// <summary>
     /// The current pipeline being executed (or the last one that was executed), for stuff like progress bars.
@@ -89,7 +91,6 @@ public abstract class PipelineController : IAccessesPlatform
     /// </summary>
     public PipelineContext Context { get; protected set; } = null!;
     public IPlatformInterface Platform => this.Context.Platform;
-    public bool EnableFormControls => this.CurrentPipeline.State != PipelineState.Running;
 
     public PipelineController()
     {
@@ -112,7 +113,7 @@ public abstract class PipelineController : IAccessesPlatform
         this.MainPipeline = this.InitializePipeline(this.MainPipelineType)!;
         this.RevertPatchPipeline = this.InitializePipeline(this.RevertPatchPipelineType);
         this.AutoDiscoverPipeline = this.InitializePipeline(this.AutoDiscoverPipelineType);
-        this.DownloadGameDataPipeline = this.InitializePipeline(this.DownloadGameDataPipelineType);
+        this.TargetPlatformConnectPipeline = this.InitializePipeline(this.TargetPlatformConnectPipelineType);
 
         // Set current pipeline to the main one by default.
         Pipeline? defaultPipeline = this.MainPipeline;

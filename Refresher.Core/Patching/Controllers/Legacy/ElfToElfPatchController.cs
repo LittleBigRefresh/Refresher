@@ -12,5 +12,5 @@ public class ElfToElfPatchController() : PipelineController()
     protected override Type MainPipelineType => typeof(ElfToElfPatchPipeline);
     protected override Type RevertPatchPipelineType => typeof(RevertEbootPatchPipeline);
     protected override Type AutoDiscoverPipelineType => typeof(AutoDiscoverPipeline);
-    protected override Type DownloadGameDataPipelineType => typeof(DownloadGameListPipeline);
+    protected override Type TargetPlatformConnectPipelineType => typeof(DownloadGameListPipeline);
 }

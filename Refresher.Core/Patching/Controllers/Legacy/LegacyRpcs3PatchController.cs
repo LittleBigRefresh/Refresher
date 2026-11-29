@@ -14,5 +14,5 @@ public class LegacyRpcs3PatchController() : PipelineController()
     // This one doesn't have any revert pipeline
     protected override Type MainPipelineType => typeof(RPCS3PatchPipeline);
     protected override Type AutoDiscoverPipelineType => typeof(AutoDiscoverPipeline);
-    protected override Type DownloadGameDataPipelineType => typeof(DownloadGameListPipeline);
+    protected override Type TargetPlatformConnectPipelineType => typeof(DownloadGameListPipeline);
 }
