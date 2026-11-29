@@ -208,7 +208,9 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         {
             try
             {
-                await this.Controller.ExecutePipeline(connectPipeline);
+                bool success = await this.Controller.ExecutePipeline(connectPipeline);
+                if (!success) return;
+
                 this.IsConnectedToTarget = true;
                 this.UpdateFormState();
 
