@@ -82,8 +82,8 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         if (this.Rpcs3ConnectionInput != null)
             this.Rpcs3ConnectionInput.DevHdd0Picker.FilePath = userInputs.Rpcs3DevHdd0Path;
         
-        if (this.GamesDropDown != null)
-            this.GamesDropDown.Dropdown.SelectedKey = userInputs.TitleID;
+        // Not setting dropdown to title ID here because it'll always be disabled, and its contents
+        // will always be reset on connection, so do it later.
 
         Thread progressThread = new(() =>
         {
@@ -345,6 +345,15 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         }
 
         this.GamesDropDown.Dropdown.Enabled = true;
+        
+        // Auto-set to saved input now, now that our dropdown is fully initialized.
+        // Unlike the other inputs, this one will throw if we try to set it to null.
+        string? savedTitleId = this.Controller.Context.UserInputs.TitleID;
+        if (!string.IsNullOrWhiteSpace(savedTitleId))
+        {
+            this.GamesDropDown.Dropdown.SelectedKey = savedTitleId;
+        }
+            
     }
 
     protected virtual void OnPatchButtonClick(object? sender, EventArgs e)
