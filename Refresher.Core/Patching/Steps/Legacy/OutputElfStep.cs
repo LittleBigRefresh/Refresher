@@ -19,11 +19,13 @@ public class OutputElfStep : Step
         }
         else if (File.Exists(elfOutput) && this.Platform.Ask("The output EBOOT already exists. Would you like to replace it?") == QuestionResult.No)
         {
+            this.Platform.InfoPrompt($"The patched ELF file has not been saved.");
             return Task.CompletedTask;
         }
 
-        File.Copy(this.Game.DecryptedEbootPath!, Path.GetFullPath(elfOutput));
+        File.Copy(this.Game.DecryptedEbootPath!, Path.GetFullPath(elfOutput), true);
 
+        this.Platform.InfoPrompt($"The patched ELF file has been saved to the specified destination!");
         return Task.CompletedTask;
     }
 }

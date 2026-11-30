@@ -15,8 +15,5 @@ public class ElfToElfPatchPipeline : Pipeline
         typeof(ApplyPatchToEbootStep),
         
         typeof(OutputElfStep),
-
-        // Last things post-patch
-        typeof(ShowPatchSuccessfulMessage),
     ];
 }
