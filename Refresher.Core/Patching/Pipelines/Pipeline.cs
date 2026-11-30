@@ -245,7 +245,7 @@ public abstract class Pipeline : IAccessesPlatform
         // Useful to keep reason nullable, because the step might show the reason itself.
         if (reason != null)
         {
-            this.Platform.ErrorPrompt($"{step?.ToString() ?? this.ToString()} failed: {reason}");
+            this.Platform.ErrorPrompt($"{step?.Name ?? this.Name} failed: \n\n{reason}");
         }
         
         this.State = PipelineState.Error;
