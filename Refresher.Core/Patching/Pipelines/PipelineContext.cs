@@ -28,11 +28,13 @@ public class PipelineContext
     /// <summary>
     /// Everything the user has entered via the GUI. Initialized by the PipelineController by either
     /// loading from file, or creating a new object.
+    /// Expected to be filled with inputs by the pipeline form.
     /// </summary>
     public UserEnteredInputs UserInputs { get; set; } = null!;
 
     /// <summary>
-    /// Allow GUI controller to specify whitelisted words in game names if wanted. Empty = Don't do any filtering
+    /// Allow GUI controller to specify whitelisted words in game names if wanted. Empty = Don't do any filtering.
+    /// Gets set by the pipeline controller during Initialize() based on its own whitelist.
     /// </summary>
     // TODO also allow blacklisting using a separate array
     public string[] GameNameWhitelist { get; set; } = [];
