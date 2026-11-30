@@ -237,7 +237,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
         if (connectPipeline == null)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot connect to your target platform, because the responsible pipeline is missing! Please report this as an issue!");
+            this.Platform.ErrorPrompt($"Cannot connect to your target platform, because the responsible pipeline is missing! Please report this as an issue!");
             return;
         }
 
@@ -249,7 +249,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         
         if (this.Controller.IsAnyPipelineRunning)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot connect to a platform while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
+            this.Platform.ErrorPrompt($"Cannot connect to a platform while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
         
@@ -361,20 +361,20 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         // we should move these 2 checks into a Step instead.
         if (this.ServerUrlInput == null)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot patch or reconfigure, because the server URL input field is missing! Please report this as an issue!");
+            this.Platform.ErrorPrompt($"Cannot patch or reconfigure, because the server URL input field is missing! Please report this as an issue!");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(this.ServerUrlInput.Input.Text))
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot patch or reconfigure, because you didn't enter a server URL!");
+            this.Platform.ErrorPrompt( $"Cannot patch or reconfigure, because you didn't enter a server URL!");
             return;
         }
         
         if (this.Controller.IsAnyPipelineRunning)
         {
             // TODO maybe we should just show the name of the respective pipeline here? Would make more sense, especially since we differentiate them from controller names already.
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot patch or reconfigure while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
+            this.Platform.ErrorPrompt($"Cannot patch or reconfigure while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
         
@@ -430,7 +430,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
         if (revertPipeline == null)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot revert your patch, because the responsible pipeline is missing! Please report this as an issue!");
+            this.Platform.ErrorPrompt($"Cannot revert your patch, because the responsible pipeline is missing! Please report this as an issue!");
             return;
         }
 
@@ -442,7 +442,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         
         if (this.Controller.IsAnyPipelineRunning)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot revert your patch while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
+            this.Platform.ErrorPrompt($"Cannot revert your patch while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
         
