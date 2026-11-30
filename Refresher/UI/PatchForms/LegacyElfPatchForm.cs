@@ -71,4 +71,19 @@ public class LegacyElfPatchForm : PipelineForm
         inputs.InputElfPath = this.InputElfPicker.FilePath;
         inputs.OutputElfPath = this.OutputElfPicker.FilePath;
     }
+
+    protected override void OnPatchButtonClick(object? sender, EventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(this.InputElfPicker.FilePath))
+        {
+            this.Platform.ErrorPrompt("Cannot patch ELF file because you haven't specified it!");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(this.OutputElfPicker.FilePath))
+        {
+            this.Platform.ErrorPrompt("Cannot patch ELF file because you haven't specified where we should save the patched file!");
+            return;
+        }
+        base.OnPatchButtonClick(sender, e);
+    }
 }

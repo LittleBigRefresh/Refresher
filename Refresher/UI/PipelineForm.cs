@@ -347,7 +347,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         this.GamesDropDown.Dropdown.Enabled = true;
     }
 
-    protected void OnPatchButtonClick(object? sender, EventArgs e)
+    protected virtual void OnPatchButtonClick(object? sender, EventArgs e)
     {
         Pipeline mainPipeline = this.Controller.MainPipeline;
 
