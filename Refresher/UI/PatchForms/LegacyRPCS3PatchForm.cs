@@ -28,7 +28,6 @@ public class LegacyRPCS3PatchForm : PipelineForm
             new((this.ProgressBars = new PatchProgressBars()).Row),
 
             this.PatchButton = new Button(this.OnPatchButtonClick) { Text = "Apply Patch!" },
-            this.RevertPatchButton = new Button(this.OnRevertPatchClick) { Text = "Revert Patch" },
             new Button(this.OnViewGuideClick) { Text = "View Guide" },
             new Button(this.OnCopyLogClick) { Text = "Copy Log (for support)" },
 
