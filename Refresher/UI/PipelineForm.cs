@@ -357,9 +357,17 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             return;
         }
 
+        // Currently, all our patch pipelines need a server URL, so this is fine for now. Once we introduce any which don't need a URL,
+        // we should move these 2 checks into a Step instead.
         if (this.ServerUrlInput == null)
         {
             RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot patch or reconfigure, because the server URL input field is missing! Please report this as an issue!");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(this.ServerUrlInput.Input.Text))
+        {
+            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Cannot patch or reconfigure, because you didn't enter a server URL!");
             return;
         }
         
