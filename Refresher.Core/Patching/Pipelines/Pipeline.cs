@@ -166,14 +166,14 @@ public abstract class Pipeline : IAccessesPlatform
 
         // Validation should be done by either the form or the pipeline steps (or both if you really want to).
 
-        RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this} started.");
+        RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline '{this}' started.");
         this.State = PipelineState.Running;
 
         bool success = await this.RunListOfSteps(this._steps, cts.Token);
 
         if (success)
         {
-            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this} finished!");
+            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline '{this}' finished!");
             this.State = PipelineState.Finished;
         
             PreviousInputStorage.Write(this.Context.UserInputs);
@@ -202,6 +202,7 @@ public abstract class Pipeline : IAccessesPlatform
             catch (OperationCanceledException)
             {
                 this.State = PipelineState.Cancelled;
+                RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline '{this}' has been cancelled by user during step '{this.CurrentStep}' (index: {this._currentStepIndex})");
                 return false;
             }
             catch (Exception)
