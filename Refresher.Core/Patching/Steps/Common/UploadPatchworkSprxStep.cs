@@ -52,8 +52,8 @@ public class UploadPatchworkSprxStep : Step
                     
                 }
 
-                readStream.CopyToAsync(writeStream, cancellationToken);
-                writeStream.FlushAsync(cancellationToken);
+                readStream.CopyTo(writeStream);
+                writeStream.Flush();
             }
         });
 

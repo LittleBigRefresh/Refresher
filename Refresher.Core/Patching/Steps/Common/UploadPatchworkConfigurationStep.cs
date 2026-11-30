@@ -26,24 +26,24 @@ public class UploadPatchworkConfigurationStep : Step
         if (string.IsNullOrWhiteSpace(lobbyPassword))
             lobbyPassword = null;
         
-        this.UploadConfigValue("patchwork_lobby_password.txt", lobbyPassword, ct);
+        this.UploadConfigValue("patchwork_lobby_password.txt", lobbyPassword);
         this.Progress = 0.33f;
         
-        this.UploadConfigValue("patchwork_url.txt", url, ct);
+        this.UploadConfigValue("patchwork_url.txt", url);
         this.Progress = 0.66f;
         
         string? customDigest = this.Pipeline.AutoDiscover?.UsesCustomDigestKey ?? false
             ? "CustomServerDigest"
             : null;
         
-        this.UploadConfigValue("patchwork_digest.txt", customDigest, ct);
+        this.UploadConfigValue("patchwork_digest.txt", customDigest);
         
         this.Progress = 1f;
 
         return Task.CompletedTask;
     }
 
-    private void UploadConfigValue(string filename, string? value, CancellationToken ct = default)
+    private void UploadConfigValue(string filename, string? value)
     {
         PatchAccessor.Try(this, () =>
         {
@@ -58,8 +58,8 @@ public class UploadPatchworkConfigurationStep : Step
             using Stream writeStream = this.Pipeline.Accessor.OpenWrite(configPath);
             using Stream readStream = new MemoryStream(Encoding.UTF8.GetBytes(value));
 
-            readStream.CopyToAsync(writeStream, ct);
-            writeStream.FlushAsync(ct);
+            readStream.CopyTo(writeStream);
+            writeStream.Flush();
         });
     }
 }
