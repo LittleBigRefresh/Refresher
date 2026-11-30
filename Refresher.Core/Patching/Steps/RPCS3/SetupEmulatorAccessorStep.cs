@@ -16,7 +16,7 @@ public class SetupEmulatorAccessorStep : Step
         string? devHdd0Path = this.UserInputs.Rpcs3DevHdd0Path;
         if (string.IsNullOrWhiteSpace(devHdd0Path))
         {
-            return this.Fail("You didn't specify your RPCS3 installation's dev_hdd0 folder path! Patching cannot continue.");
+            return this.Fail("You didn't specify your RPCS3 installation's dev_hdd0 folder path! \n\nPatch was cancelled.");
         }
 
         // https://littlebigrefresh.sentry.io/issues/6636592943

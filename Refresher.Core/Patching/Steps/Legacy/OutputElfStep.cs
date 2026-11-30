@@ -15,7 +15,7 @@ public class OutputElfStep : Step
         string? elfOutput = this.UserInputs.OutputElfPath;
         if (string.IsNullOrWhiteSpace(elfOutput))
         {
-            return this.Fail("You didn't specify the path where we should save the patched ELF file! Patching cannot continue.");
+            return this.Fail("You didn't specify the path where we should save the patched ELF file! \n\nPatch was cancelled.");
         }
         else if (File.Exists(elfOutput) && this.Platform.Ask("The output EBOOT already exists. Would you like to replace it?") == QuestionResult.No)
         {

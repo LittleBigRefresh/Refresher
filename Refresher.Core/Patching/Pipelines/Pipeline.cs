@@ -166,14 +166,14 @@ public abstract class Pipeline : IAccessesPlatform
 
         // Validation should be done by either the form or the pipeline steps (or both if you really want to).
 
-        RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this.GetType().Name} started.");
+        RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this} started.");
         this.State = PipelineState.Running;
 
         bool success = await this.RunListOfSteps(this._steps, cts.Token);
 
         if (success)
         {
-            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this.GetType().Name} finished!");
+            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Pipeline {this} finished!");
             this.State = PipelineState.Finished;
         
             PreviousInputStorage.Write(this.Context.UserInputs);
@@ -190,7 +190,7 @@ public abstract class Pipeline : IAccessesPlatform
         byte i = 1;
         foreach (Step step in steps)
         {
-            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Executing step {step.GetType().Name}... ({i}/{steps.Count})");
+            RefresherState.Logger.LogInfo(LogType.Pipeline, $"Executing step {step}... ({i}/{steps.Count})");
             this._currentStepIndex = i;
             this.CurrentStep = step;
 
@@ -245,7 +245,7 @@ public abstract class Pipeline : IAccessesPlatform
         // Useful to keep reason nullable, because the step might show the reason itself.
         if (reason != null)
         {
-            this.Platform.ErrorPrompt($"{step?.ToString() ?? this.ToString()} failed: {reason}\n\nPatching cannot continue.");
+            this.Platform.ErrorPrompt($"{step?.ToString() ?? this.ToString()} failed: {reason}");
         }
         
         this.State = PipelineState.Error;

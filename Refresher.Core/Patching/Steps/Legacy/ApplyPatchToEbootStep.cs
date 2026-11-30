@@ -14,7 +14,7 @@ public class ApplyPatchToEbootStep : Step
         string? url = this.UserInputs.EnteredServerUrl;
         if (string.IsNullOrWhiteSpace(url))
         {
-            return this.Fail("Server URL was not entered! You must enter it before using this option.");
+            return this.Fail("Server URL was not entered! You must enter it before using this option. \n\nPatch was cancelled.");
         }
 
         this.Pipeline.Patcher!.Patch(url, this.AutoDiscover?.UsesCustomDigestKey ?? false);

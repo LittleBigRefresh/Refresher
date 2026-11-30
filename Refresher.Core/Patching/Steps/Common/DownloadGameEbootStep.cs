@@ -52,7 +52,7 @@ public class DownloadGameEbootStep : Step
         RefresherState.Logger.LogDebug(LogType.Accessor, $"Downloaded EBOOT Path: {downloadedFile}");
         if (!File.Exists(downloadedFile))
         {
-            return this.Fail("Could not find the EBOOT we downloaded. This is likely a bug. Patching cannot continue.");
+            return this.Fail("Could not find the EBOOT we downloaded. This is likely a bug. \n\nPatch was cancelled.");
         }
         
         return Task.CompletedTask;

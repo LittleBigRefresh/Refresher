@@ -30,7 +30,7 @@ public class EncryptGameEbootStep : Step
         // HACK: scetool doesn't give us result codes, check if the file has been written to instead
         if (new FileInfo(tempFile).Length == 0)
         {
-            return this.Fail("Encryption failed.");
+            return this.Fail("Encryption failed. \n\nPatch was cancelled.");
         }
         
         return Task.CompletedTask;

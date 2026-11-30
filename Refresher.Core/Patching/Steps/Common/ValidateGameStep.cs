@@ -15,7 +15,7 @@ public class ValidateGameStep : Step
         string? titleId = this.UserInputs.TitleID?.Trim();
         if (string.IsNullOrWhiteSpace(titleId))
         {
-            return this.Fail("You didn't specify the game to patch! Patching cannot continue.");
+            return this.Fail("You didn't specify the game to patch! \n\nPatch was cancelled.");
         }
 
         string gamePath = $"game/{titleId}";

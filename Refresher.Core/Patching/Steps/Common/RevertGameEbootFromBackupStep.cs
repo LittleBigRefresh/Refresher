@@ -22,7 +22,7 @@ public class RevertGameEbootFromBackupStep : Step
 
             if (!this.Pipeline.Accessor!.FileExists(backup))
             {
-                this.Fail("The original backup couldn't be found. Is your game unpatched?");
+                this.Fail("The original backup couldn't be found. Is your game unpatched? \n\nPatch was cancelled.");
                 return;
             }
             

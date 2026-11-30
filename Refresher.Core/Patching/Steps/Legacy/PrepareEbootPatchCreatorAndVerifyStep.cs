@@ -18,11 +18,11 @@ public class PrepareEbootPatchCreatorAndVerifyStep : Step
 
         if (string.IsNullOrWhiteSpace(url))
         {
-            return this.Fail("You didn't specify the server URL to patch to! Patching cannot continue.");
+            return this.Fail("You didn't specify the server URL to patch to! \n\nPatch was cancelled.");
         }
         else if (string.IsNullOrWhiteSpace(devHdd0Path))
         {
-            return this.Fail("You didn't specify your RPCS3 installation's dev_hdd0 folder path! Patching cannot continue.");
+            return this.Fail("You didn't specify your RPCS3 installation's dev_hdd0 folder path! \n\nPatch was cancelled.");
         }
 
         EbootPatcher patcher = new(File.Open(this.Game.DecryptedEbootPath!, FileMode.Open, FileAccess.ReadWrite));

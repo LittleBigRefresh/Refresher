@@ -16,7 +16,7 @@ public class SetupPS3AccessorStep : Step
         string? remoteIp = this.UserInputs.ConsoleIP;
         if (string.IsNullOrWhiteSpace(remoteIp))
         {
-            return this.Fail("Console IP is empty! You must enter your jailbroken PS3's IP address before using this option! Patching cannot continue.");
+            return this.Fail("Console IP is empty! You must enter your jailbroken PS3's IP address before using this option! \n\nPatch was cancelled.");
         }
 
         RefresherState.Logger.LogDebug(LogType.PS3, $"Using PS3 IP {remoteIp}");

@@ -14,7 +14,7 @@ public class InputElfStep : Step
         string? elfInput = this.UserInputs.InputElfPath;
         if (string.IsNullOrWhiteSpace(elfInput))
         {
-            return this.Fail("You didn't specify the path of the ELF file to patch! Patching cannot continue.");
+            return this.Fail("You didn't specify the path of the ELF file to patch! \n\nPatch was cancelled.");
         }
         else if (!File.Exists(elfInput))
         {

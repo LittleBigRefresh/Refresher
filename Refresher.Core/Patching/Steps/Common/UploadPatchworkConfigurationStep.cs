@@ -16,7 +16,7 @@ public class UploadPatchworkConfigurationStep : Step
         string? url = this.UserInputs.EnteredServerUrl;
         if (string.IsNullOrWhiteSpace(url))
         {
-            return this.Fail("You didn't specify the server URL to patch to! Patching cannot continue.");
+            return this.Fail("You didn't specify the server URL to patch to! \n\nPatch was cancelled.");
         }
 
         this.Pipeline.Accessor!.CreateDirectoryIfNotExists("plugins/");
