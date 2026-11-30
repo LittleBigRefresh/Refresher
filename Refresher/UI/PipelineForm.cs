@@ -303,6 +303,11 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         Debug.Assert(this.GamesDropDown != null);
 
         this.GamesDropDown.Dropdown.Items.Clear();
+
+        // Automatically set dropdown to game specified by the saved title ID after dropdown is initialized,
+        // but only if the title ID is actually in the game list, else the dropdown will silently take down our app or something.
+        string? savedTitleId = this.Controller.Context.UserInputs.TitleID;
+        bool listContainsSavedTitleId = false;
         
         foreach (GameInformation game in games)
         {
@@ -342,18 +347,29 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             }
 
             this.GamesDropDown.Dropdown.Items.Add(item);
+
+            if (!string.IsNullOrWhiteSpace(savedTitleId) && savedTitleId == item.TitleId)
+            {
+                listContainsSavedTitleId = true;
+            }
         }
 
         this.GamesDropDown.Dropdown.Enabled = true;
+        RefresherState.Logger.LogDebug(LogType.InfoRetrieval, $"Game dropdown initialized with {this.GamesDropDown.Dropdown.Items.Count} items!");
+        RefresherState.Logger.LogDebug(LogType.InfoRetrieval, $"Saved title ID '{savedTitleId}' is in dropdown: {listContainsSavedTitleId}.");
         
         // Auto-set to saved input now, now that our dropdown is fully initialized.
-        // Unlike the other inputs, this one will throw if we try to set it to null.
-        string? savedTitleId = this.Controller.Context.UserInputs.TitleID;
-        if (!string.IsNullOrWhiteSpace(savedTitleId))
+        // Unlike the other inputs, this one will throw if we try to set it to null, apparently.
+        // Unset title ID if it doesn't actually exist in our list, so it won't secretly be used by the pipelines without the user knowing;
+        // in this case it likely won't matter if we kick it from our saved inputs later because of this.
+        if (listContainsSavedTitleId)
         {
             this.GamesDropDown.Dropdown.SelectedKey = savedTitleId;
         }
-            
+        else
+        {
+            this.Controller.Context.UserInputs.TitleID = null;
+        }
     }
 
     protected virtual void OnPatchButtonClick(object? sender, EventArgs e)
