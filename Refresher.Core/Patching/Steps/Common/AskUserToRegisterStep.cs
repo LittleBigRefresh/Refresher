@@ -16,7 +16,6 @@ public class AskUserToRegisterStep : Step
         // TODO don't show the prompt if that URL is null
         // TODO allow user to set this prompt to not show at all
         QuestionResult result = this.Platform.Ask(
-            "Patch successful!\r\n\r\n" +
                 "Some servers like Bonsai require registering an account to play. " +
                 "Would you like to open the server's website?");
 

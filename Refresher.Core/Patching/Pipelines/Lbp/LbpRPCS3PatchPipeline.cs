@@ -32,6 +32,7 @@ public class LbpRPCS3PatchPipeline : Pipeline
         typeof(UploadGameEbootStep),
 
         // Last things post-patch
+        typeof(ShowPatchSuccessfulMessage),
         typeof(AskUserToRegisterStep),
     ];
 }

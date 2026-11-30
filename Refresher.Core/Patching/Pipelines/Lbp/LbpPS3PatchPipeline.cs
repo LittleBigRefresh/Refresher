@@ -31,6 +31,7 @@ public class LbpPS3PatchPipeline : Pipeline
         typeof(UploadGameEbootStep),
 
         // Last things post-patch
+        typeof(ShowPatchSuccessfulMessage),
         typeof(AskUserToRegisterStep),
     ];
 }
