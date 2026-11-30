@@ -20,6 +20,10 @@ public class ExecuteAutoDiscoverStep : Step
         if (autoDiscover != null)
         {
             this.Pipeline.AutoDiscover = autoDiscover;
+
+            // Just overwrite the entered URL with the AutoDiscover result,
+            // at this point we don't care about the original input anymore.
+            this.UserInputs.EnteredServerUrl = autoDiscover.Url;
         }
         else
         {
