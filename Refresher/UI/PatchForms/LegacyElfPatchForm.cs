@@ -1,8 +1,8 @@
 using Eto;
 using Eto.Drawing;
 using Eto.Forms;
-using Refresher.Core.Patching.Pipelines.Legacy;
-using Refresher.Core.Patching.Steps;
+using Refresher.Core.Patching.Controllers.Legacy;
+using Refresher.Core.Patching.Pipelines;
 using Refresher.UI.Items;
 
 namespace Refresher.UI.PatchForms;
@@ -11,7 +11,7 @@ public class LegacyElfPatchForm : PipelineForm
 {
     // TODO replace with PipelineController once we move the hardcoded steps from the base Pipeline class (e.g. AutoDiscover, eboot revert),
     // and once we make PipelineController (and superclasses of it) manage all the pipelines we need per form
-    protected override Type PipelineType => typeof(ElfToElfPatchPipeline);
+    protected override Type ControllerType => typeof(ElfToElfPatchController);
 
     // these are not in their own classes because they're only used by this form, and nowhere else
     protected LabelledRow InputElfRow { get; set; }
@@ -57,16 +57,33 @@ public class LegacyElfPatchForm : PipelineForm
             VerticalContentAlignment = VerticalAlignment.Stretch,
             Size = new Size(-1, -1),
         };
+
+        this.InitializeFormUpdating();
+
+        UserEnteredInputs userInputs = this.Controller.Context.UserInputs;
+        this.InputElfPicker.FilePath = userInputs.InputElfPath;
+        this.OutputElfPicker.FilePath = userInputs.OutputElfPath;
     }
 
-    // TODO adjust this when we replace StepInputs with the UserEnteredInputs class,
-    // which will store all inputs using their own props, instead of a dictionary.
-    protected override void AddFormInputsToPipeline()
+    protected override void AddFormInputsToController()
     {
-        if (this.Pipeline == null) return;
+        UserEnteredInputs inputs = this.Controller.Context.UserInputs;
+        inputs.InputElfPath = this.InputElfPicker.FilePath;
+        inputs.OutputElfPath = this.OutputElfPicker.FilePath;
+    }
 
-        this.Pipeline.Inputs.Add(CommonStepInputs.ElfInput.Id, this.InputElfPicker.FilePath);
-        this.Pipeline.Inputs.Add(CommonStepInputs.ElfOutput.Id, this.OutputElfPicker.FilePath);
-        this.Pipeline.Inputs.Add(CommonStepInputs.ServerUrl.Id, this.ServerUrlInput!.Input.Text);
+    protected override void OnPatchButtonClick(object? sender, EventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(this.InputElfPicker.FilePath))
+        {
+            this.Platform.ErrorPrompt("Cannot patch ELF file because you haven't specified it!");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(this.OutputElfPicker.FilePath))
+        {
+            this.Platform.ErrorPrompt("Cannot patch ELF file because you haven't specified where we should save the patched file!");
+            return;
+        }
+        base.OnPatchButtonClick(sender, e);
     }
 }

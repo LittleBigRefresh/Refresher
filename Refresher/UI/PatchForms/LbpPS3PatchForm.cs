@@ -1,7 +1,6 @@
 using Eto.Drawing;
 using Eto.Forms;
-using Refresher.Core.Patching.Pipelines.Lbp;
-using Refresher.Core.Patching.Steps;
+using Refresher.Core.Patching.Controllers.Lbp;
 using Refresher.UI.Items;
 
 namespace Refresher.UI.PatchForms;
@@ -10,9 +9,7 @@ public class LbpPS3PatchForm : PipelineForm
 {
     // TODO replace with PipelineController once we move the hardcoded steps from the base Pipeline class (e.g. AutoDiscover, eboot revert),
     // and once we make PipelineController (and superclasses of it) manage all the pipelines we need per form
-    protected override Type PipelineType => typeof(LbpPS3PatchPipeline);
-    protected Ps3ConnectionInput ConnectionInput { get; set; }
-    protected override Button? ConnectButton => this.ConnectionInput.LabelRow.SideButton;
+    protected override Type ControllerType => typeof(LbpPs3PatchController);
 
     public LbpPS3PatchForm() : this(null)
     {
@@ -23,7 +20,7 @@ public class LbpPS3PatchForm : PipelineForm
     {
         // Init and add the GUI components
         this.Content = new StackLayout([
-            new((this.ConnectionInput = new Ps3ConnectionInput(this.OnConnect)).Row),
+            new((this.Ps3ConnectionInput = new Ps3ConnectionInput(this.OnConnect)).Row),
             new((this.GamesDropDown = new GameListDropdown()).Row),
             new((this.ServerUrlInput = new ServerUrlInput(this.OnAutoDiscoverClick)).Row),
             new((this.JoinKeyInput = new JoinKeyInput(this.OnCopyJoinKeyClick)).Row),
@@ -44,17 +41,7 @@ public class LbpPS3PatchForm : PipelineForm
             VerticalContentAlignment = VerticalAlignment.Stretch,
             Size = new Size(-1, -1),
         };
-    }
 
-    // TODO adjust this when we replace StepInputs with the UserEnteredInputs class,
-    // which will store all inputs using their own props, instead of a dictionary.
-    protected override void AddFormInputsToPipeline()
-    {
-        if (this.Pipeline == null) return;
-
-        this.Pipeline.Inputs.Add(CommonStepInputs.TitleId.Id, this.GamesDropDown!.Dropdown.SelectedKey);
-        this.Pipeline.Inputs.Add(CommonStepInputs.ConsoleIP.Id, this.ConnectionInput.Input.Text);
-        this.Pipeline.Inputs.Add(CommonStepInputs.ServerUrl.Id, this.ServerUrlInput!.Input.Text);
-        this.Pipeline.Inputs.Add(CommonStepInputs.LobbyPassword.Id, this.JoinKeyInput!.Input.Text);
+        this.InitializeFormUpdating();
     }
 }

@@ -7,18 +7,19 @@ public class InputElfStep : Step
     public InputElfStep(Pipeline pipeline) : base(pipeline)
     {}
 
-    public override List<StepInput> Inputs =>
-    [
-        CommonStepInputs.ElfInput,
-    ];
-
     public override string Name { get; } = "Opening an EBOOT.ELF";
     public override float Progress { get; protected set; }
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        string elfInput = this.Inputs.First().GetValueFromPipeline(this.Pipeline);
-        if (!File.Exists(elfInput))
+        string? elfInput = this.UserInputs.InputElfPath;
+        if (string.IsNullOrWhiteSpace(elfInput))
+        {
+            return this.Fail("You didn't specify the path of the ELF file to patch! \n\nPatch was cancelled.");
+        }
+        else if (!File.Exists(elfInput))
+        {
             return this.Fail("The Input .ELF could not be found.");
+        }
 
         string temp = Path.GetTempFileName();
 

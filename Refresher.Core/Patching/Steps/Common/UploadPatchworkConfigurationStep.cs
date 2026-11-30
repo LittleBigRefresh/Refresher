@@ -8,42 +8,44 @@ public class UploadPatchworkConfigurationStep : Step
 {
     public UploadPatchworkConfigurationStep(Pipeline pipeline) : base(pipeline)
     {}
-    
-    public override List<StepInput> Inputs =>
-    [
-        CommonStepInputs.ServerUrl,
-        CommonStepInputs.LobbyPassword,
-    ];
 
     public override string Name { get; } = "Uploading Patchwork config files";
     public override float Progress { get; protected set; }
-    public override async Task ExecuteAsync(CancellationToken ct = default)
+    public override Task ExecuteAsync(CancellationToken ct = default)
     {
+        string? url = this.UserInputs.EnteredServerUrl;
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return this.Fail("You didn't specify the server URL to patch to! \n\nPatch was cancelled.");
+        }
+
         this.Pipeline.Accessor!.CreateDirectoryIfNotExists("plugins/");
         this.Pipeline.Accessor!.CreateDirectoryIfNotExists("plugins/patchwork/");
         
-        string? lobbyPassword = this.Pipeline.Inputs["lobby-password"];
+        string? lobbyPassword = this.UserInputs.EnteredJoinKey;
         if (string.IsNullOrWhiteSpace(lobbyPassword))
             lobbyPassword = null;
         
-        await this.UploadConfigValue("patchwork_lobby_password.txt", lobbyPassword, ct);
+        this.UploadConfigValue("patchwork_lobby_password.txt", lobbyPassword);
         this.Progress = 0.33f;
         
-        await this.UploadConfigValue("patchwork_url.txt", this.Pipeline.Inputs["url"], ct);
+        this.UploadConfigValue("patchwork_url.txt", url);
         this.Progress = 0.66f;
         
         string? customDigest = this.Pipeline.AutoDiscover?.UsesCustomDigestKey ?? false
             ? "CustomServerDigest"
             : null;
         
-        await this.UploadConfigValue("patchwork_digest.txt", customDigest, ct);
+        this.UploadConfigValue("patchwork_digest.txt", customDigest);
         
         this.Progress = 1f;
+
+        return Task.CompletedTask;
     }
 
-    private async Task UploadConfigValue(string filename, string? value, CancellationToken ct = default)
+    private void UploadConfigValue(string filename, string? value)
     {
-        await PatchAccessor.TryAsync(this, async () =>
+        PatchAccessor.Try(this, () =>
         {
             string configPath = "plugins/patchwork/" + filename;
             
@@ -53,11 +55,11 @@ public class UploadPatchworkConfigurationStep : Step
             if (value == null)
                 return;
 
-            await using Stream writeStream = this.Pipeline.Accessor.OpenWrite(configPath);
-            await using Stream readStream = new MemoryStream(Encoding.UTF8.GetBytes(value));
+            using Stream writeStream = this.Pipeline.Accessor.OpenWrite(configPath);
+            using Stream readStream = new MemoryStream(Encoding.UTF8.GetBytes(value));
 
-            await readStream.CopyToAsync(writeStream, ct);
-            await writeStream.FlushAsync(ct);
+            readStream.CopyTo(writeStream);
+            writeStream.Flush();
         });
     }
 }

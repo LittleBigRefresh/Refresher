@@ -6,6 +6,7 @@ using NotEnoughLogs;
 using Refresher.Core;
 using Refresher.Core.Logging;
 using Refresher.Core.Patching;
+using Refresher.Core.Patching.Controllers;
 using Refresher.Core.Patching.Pipelines;
 using Refresher.Core.Platform;
 using Refresher.Core.Storage;
@@ -15,11 +16,14 @@ namespace Refresher.UI;
 
 public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 {
-    // TODO replace with PipelineController once we move the hardcoded steps from the base Pipeline class (e.g. AutoDiscover, eboot revert),
-    // and once we make PipelineController (and superclasses of it) manage all the pipelines we need per form
-    protected abstract Type PipelineType { get; }
-    protected Pipeline Pipeline { get; }
-    protected PipelineController? Controller { get; }
+    protected abstract Type ControllerType { get; }
+    protected Pipeline CurrentPipeline => this.Controller.CurrentPipeline;
+    protected PipelineController Controller { get; }
+
+    protected Ps3ConnectionInput? Ps3ConnectionInput { get; set; }
+    protected Rpcs3ConnectionInput? Rpcs3ConnectionInput { get; set; }
+    protected Button? ConnectButton => this.Ps3ConnectionInput?.LabelRow.SideButton
+        ?? this.Rpcs3ConnectionInput?.LabelRow.SideButton;
 
     protected Button? PatchButton { get; set; }
     protected Button? RevertPatchButton { get; set; }
@@ -28,7 +32,6 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
     protected PatchLogDisplay LogDisplay { get; set; } = new();
     
     protected TableLayout FormLayout { get; set; } = new();
-    protected virtual Button? ConnectButton => null;
     protected GameListDropdown? GamesDropDown { get; set; }
 
     // We need references to these so we can easily access their values when filling them into the pipeline,
@@ -52,13 +55,35 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         this.AutoApply = autoApply;
         this.Platform = new EtoPlatformInterface(this);
 
-        this.Pipeline = (Pipeline)Activator.CreateInstance(this.PipelineType)!;
-        this.Pipeline.Initialize(this.Platform);
+        this.Controller = (PipelineController)Activator.CreateInstance(this.ControllerType)!;
+        this.Controller.Initialize(this.Platform);
 
-        this.Controller = new(this.Pipeline, Application.Instance.Invoke);
-        this.UpdateSubtitle(this.Pipeline.Name);
+        this.UpdateSubtitle(this.Controller.Name);
+
+        RefresherState.Log += this.OnLog;
+    }
+
+    // This must run after the subclass has initialized its components, mostly because this would
+    // otherwise try to access uninitialized components.
+    protected void InitializeFormUpdating()
+    {
+        // Autofill saved inputs (controller will already have loaded them at this point)
+        UserEnteredInputs userInputs = this.Controller.Context.UserInputs;
+
+        if (this.ServerUrlInput != null)
+            this.ServerUrlInput.Input.Text = userInputs.EnteredServerUrl;
         
-        PreviousInputStorage.Read();
+        if (this.JoinKeyInput != null)
+            this.JoinKeyInput.Input.Text = userInputs.EnteredJoinKey;
+        
+        if (this.Ps3ConnectionInput != null)
+            this.Ps3ConnectionInput.Input.Text = userInputs.ConsoleIP;
+        
+        if (this.Rpcs3ConnectionInput != null)
+            this.Rpcs3ConnectionInput.DevHdd0Picker.FilePath = userInputs.Rpcs3DevHdd0Path;
+        
+        // Not setting dropdown to title ID here because it'll always be disabled, and its contents
+        // will always be reset on connection, so do it later.
 
         Thread progressThread = new(() =>
         {
@@ -76,13 +101,12 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
                 {
                     break;
                 }
-                Thread.Sleep(this.Pipeline?.State == PipelineState.Running ? 10 : 250);
+                Thread.Sleep(this.CurrentPipeline.State == PipelineState.Running ? 10 : 250);
             }
         });
         
         progressThread.Start();
         
-        RefresherState.Log += this.OnLog;
         this.UpdateFormState();
 
         if(this._shouldTriggerOnConnect || (this.AutoApply?.AutomaticallyApply ?? false))
@@ -116,121 +140,174 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             return;
         }
         
-        bool enableControls = this.Controller.EnableControls;
+        bool isAnyPipelineRunning = this.Controller.IsAnyPipelineRunning;
 
         if (this.ProgressBars != null)
         {
             // adjust progress bars
-            this.ProgressBars.PipelineProgressBar.Value = (int)((this.Pipeline?.Progress ?? 0) * 100);
-            this.ProgressBars.StepProgressBar.Value = (int)(this.Pipeline?.CurrentProgress * 100 ?? 0);
-            this.ProgressBars.PipelineProgressBar.ToolTip = this.Pipeline?.State.ToString() ?? "Uninitialized";
+            this.ProgressBars.PipelineProgressBar.Value = (int)((this.CurrentPipeline.Progress) * 100);
+            this.ProgressBars.PipelineProgressBar.ToolTip = this.CurrentPipeline.State.ToString();
 
-            // highlight progress bars while patching
-            this.ProgressBars.StepProgressBar.Enabled = !enableControls;
-            this.ProgressBars.PipelineProgressBar.Enabled = !enableControls;
+            this.ProgressBars.StepProgressBar.Value = (int)(this.CurrentPipeline.CurrentProgress * 100);
+            this.ProgressBars.StepProgressBar.ToolTip = this.CurrentPipeline.CurrentStep?.ToString() ?? "No step running yet";
+
+            // highlight progress bars while a pipeline is running
+            this.ProgressBars.StepProgressBar.Enabled = isAnyPipelineRunning;
+            this.ProgressBars.PipelineProgressBar.Enabled = isAnyPipelineRunning;
         }
 
         // disable other things
-        this.FormLayout.Enabled = enableControls;
+        this.FormLayout.Enabled = !isAnyPipelineRunning;
 
-        if(this.AutoDiscoverButton != null)
+        // For every pipeline's execution button: disable while any pipeline is running,
+        // but not if the button belongs to the running pipeline in question, so it can be cancelled.
+        if(this.AutoDiscoverButton != null && this.Controller.AutoDiscoverPipeline != null)
         {
-            this.AutoDiscoverButton.Enabled = enableControls && this.Pipeline?.AutoDiscover == null;
-            this.AutoDiscoverButton.Text = this.Controller.AutoDiscoverButtonText;
+            // TODO ability to unlock AutoDiscover again, to re-enable this button without restarting Refresher
+            bool enableAutoDiscover = (!isAnyPipelineRunning || this.Controller.AutoDiscoverPipeline.IsRunning)
+                && !this.UsedAutoDiscover;
+
+            this.AutoDiscoverButton.Enabled = enableAutoDiscover;
+            if (this.ServerUrlInput != null)
+            {
+                this.ServerUrlInput.Input.Enabled = enableAutoDiscover;
+            }
+
+            this.AutoDiscoverButton.Text = this.Controller.AutoDiscoverPipeline.GetStateText();
+        }
+
+        if(this.ConnectButton != null && this.Controller.TargetPlatformConnectPipeline != null)
+        {
+            bool enableConnectionInput = (!isAnyPipelineRunning || this.Controller.TargetPlatformConnectPipeline.IsRunning)
+                && !this.IsConnectedToTarget;
+
+            // No need to enable button if the user is connected, but maybe we do want an unlock option for this too in the future?
+            this.ConnectButton.Enabled = enableConnectionInput;
+            this.ConnectButton.Text = this.Controller.TargetPlatformConnectPipeline.GetStateText();
+
+            if (this.Rpcs3ConnectionInput != null)
+                this.Rpcs3ConnectionInput.DevHdd0Picker.Enabled = enableConnectionInput;
+
+            if (this.Ps3ConnectionInput != null)
+                this.Ps3ConnectionInput.Input.Enabled = enableConnectionInput;
         }
             
-        if(this.RevertPatchButton != null)
+        if(this.RevertPatchButton != null && this.Controller.RevertPatchPipeline != null)
         {
-            this.RevertPatchButton.Enabled = enableControls;
+            this.RevertPatchButton.Enabled = !isAnyPipelineRunning || this.Controller.RevertPatchPipeline.IsRunning;
+            this.RevertPatchButton.Text = this.Controller.RevertPatchPipeline.GetStateText();
         }
         
         if(this.PatchButton != null)
         {
-            this.PatchButton.Text = this.Controller.MainButtonText;
+            this.PatchButton.Enabled = !isAnyPipelineRunning || this.Controller.MainPipeline.IsRunning;
+            this.PatchButton.Text = this.Controller.MainPipeline.GetStateText();
         }
     }
 
     protected bool _shouldTriggerOnConnect = false;
 
-    private void AddFormInputsToPipelineInternal()
+    private void AddFormInputsToControllerInternal()
     {
-        if (this.Pipeline == null || this.Pipeline.State == PipelineState.Running)
-        {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is null or currently running, cancelling adding inputs to pipeline");
-            return;
-        }
+        this.Controller.ResetAll();
 
-        this.Pipeline.Reset();
-        this.AddFormInputsToPipeline();
+        // Already fill in data for all components available here, and then let sub-class fill in additional data
+        // from its own components.
+        // Defaulting to what's already set in the context for inputs not used in this form will help us
+        // keep saved inputs from other forms when we re-serialize the inputs.ini, so we don't lose them
+        // just because the user has used another form. The steps of the current controller shouldn't care anyway.
+        UserEnteredInputs inputs = this.Controller.Context.UserInputs;
+        inputs.EnteredServerUrl = this.ServerUrlInput?.Input.Text ?? inputs.EnteredServerUrl;
+        inputs.EnteredJoinKey = this.JoinKeyInput?.Input.Text ?? inputs.EnteredJoinKey;
+        inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey ?? inputs.TitleID;
+        inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
+        inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text ?? inputs.ConsoleIP;
+
+        this.AddFormInputsToController();
     }
 
-    protected abstract void AddFormInputsToPipeline();
+    protected virtual void AddFormInputsToController()
+    {
+        // For additional inputs not already handled above
+    }
     
     protected virtual void OnConnect(object? sender, EventArgs e)
     {
-        if (this.Pipeline == null)
+        Pipeline? connectPipeline = this.Controller.TargetPlatformConnectPipeline;
+
+        if (connectPipeline == null)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is null, cancelling platform connection");
+            this.Platform.ErrorPrompt($"Cannot connect to your target platform, because the responsible pipeline is missing! Please report this as an issue!");
+            return;
+        }
+
+        if (connectPipeline.IsRunning)
+        {
+            connectPipeline.Cancel();
             return;
         }
         
-        if (this.Pipeline.State == PipelineState.Running)
+        if (this.Controller.IsAnyPipelineRunning)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is currently running, cancelling platform connection");
+            this.Platform.ErrorPrompt($"Cannot connect to a platform while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
         
-        this.AddFormInputsToPipelineInternal();
+        this.AddFormInputsToControllerInternal();
         
         Task.Run(async () =>
         {
             try
             {
+                bool success = await this.Controller.ExecutePipeline(connectPipeline);
+                if (!success) return;
+
+                this.IsConnectedToTarget = true;
+                this.UpdateFormState();
+
                 if (this.GamesDropDown != null)
                 {
-                    List<GameInformation>? games = await this.Pipeline!.DownloadGameListAsync();
+                    List<GameInformation>? games = connectPipeline.Context.GameList;
                     if (games != null)
                     {
                         await Application.Instance.InvokeAsync(() =>
                         {
-                            this.HandleConnection();
                             this.HandleGameList(games);
                         });
                     }
-                }
-                else
-                {
-                    await this.Pipeline.ConnectAsync();
-                    await Application.Instance.InvokeAsync(this.HandleConnection);
+                    else
+                    {
+                        // If we have a game dropdown, but the connection pipeline hasn't set the game list to anything, tell the user,
+                        // because we should not have a game dropdown if this pipeline won't set it.
+                        this.Platform.ErrorPrompt("We have successfully connected to your platform, but we couldn't load your game data, so you won't be able to select a game! Please report this as an issue!");
+                        return;
+                    }
                 }
             }
             // TODO these exceptions should be caught and shown as warning by whatever step is responsible for this
+            // TODO don't show this (or show a different message) if path got auto-filled when entering the page, since this is annoying in that case.
             catch (DirectoryNotFoundException)
             {
-                RefresherState.Logger.LogError(LogType.Accessor, "The games folder doesn't exist at that path. Please ensure you entered the right path/IP.");
+                RefresherState.Logger.LogError(LogType.Accessor, "The games folder doesn't exist at that path. Please ensure you entered the right path.");
             }
             catch (Exception ex)
             {
-                RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error while downloading games list: {ex}");
+                RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error while downloading games list: {ex.Message}"); // just the message is enough for now
                 SentrySdk.CaptureException(ex);
             }
         });
     }
 
-    protected void HandleConnection()
-    {
-        this.IsConnectedToTarget = true;
-        if (this.ConnectButton == null) return;
-
-        this.ConnectButton.Enabled = false;
-        this.ConnectButton.Text = "Connected!";
-    }
-
-    protected void HandleGameList(List<GameInformation> games)
+    protected virtual void HandleGameList(List<GameInformation> games)
     {
         Debug.Assert(this.GamesDropDown != null);
 
         this.GamesDropDown.Dropdown.Items.Clear();
+
+        // Automatically set dropdown to game specified by the saved title ID after dropdown is initialized,
+        // but only if the title ID is actually in the game list, else the dropdown will silently take down our app or something.
+        string? savedTitleId = this.Controller.Context.UserInputs.TitleID;
+        bool listContainsSavedTitleId = false;
         
         foreach (GameInformation game in games)
         {
@@ -264,34 +341,72 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
                 }
                 catch(Exception e)
                 {
-                    RefresherState.Logger.LogWarning(LogType.InfoRetrieval, $"Failed to set image for {game}: {e}");
+                    // TODO should this be just a debug message? Doesn't seem important
+                    RefresherState.Logger.LogWarning(LogType.InfoRetrieval, $"Failed to set image for {game}: {e.Message}");
                 }
             }
 
             this.GamesDropDown.Dropdown.Items.Add(item);
+
+            if (!string.IsNullOrWhiteSpace(savedTitleId) && savedTitleId == item.TitleId)
+            {
+                listContainsSavedTitleId = true;
+            }
         }
 
         this.GamesDropDown.Dropdown.Enabled = true;
+        RefresherState.Logger.LogDebug(LogType.InfoRetrieval, $"Game dropdown initialized with {this.GamesDropDown.Dropdown.Items.Count} items!");
+        RefresherState.Logger.LogDebug(LogType.InfoRetrieval, $"Saved title ID '{savedTitleId}' is in dropdown: {listContainsSavedTitleId}.");
+        
+        // Auto-set to saved input now, now that our dropdown is fully initialized.
+        // Unlike the other inputs, this one will throw if we try to set it to null, apparently.
+        // Unset title ID if it doesn't actually exist in our list, so it won't secretly be used by the pipelines without the user knowing;
+        // in this case it likely won't matter if we kick it from our saved inputs later because of this.
+        if (listContainsSavedTitleId)
+        {
+            this.GamesDropDown.Dropdown.SelectedKey = savedTitleId;
+        }
+        else
+        {
+            this.Controller.Context.UserInputs.TitleID = null;
+        }
     }
 
     protected virtual void OnPatchButtonClick(object? sender, EventArgs e)
     {
-        if (this.Pipeline == null || this.ServerUrlInput == null)
+        Pipeline mainPipeline = this.Controller.MainPipeline;
+
+        if (mainPipeline.IsRunning)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline or URL input is null, cancelling patch execution");
+            mainPipeline.Cancel();
+            return;
+        }
+
+        // Currently, all our patch pipelines need a server URL, so this is fine for now. Once we introduce any which don't need a URL,
+        // we should move these 2 checks into a Step instead.
+        if (this.ServerUrlInput == null)
+        {
+            this.Platform.ErrorPrompt($"Cannot patch or reconfigure, because the server URL input field is missing! Please report this as an issue!");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(this.ServerUrlInput.Input.Text))
+        {
+            this.Platform.ErrorPrompt( $"Cannot patch or reconfigure, because you didn't enter a server URL!");
             return;
         }
         
-        if (this.Pipeline.State == PipelineState.Running)
+        if (this.Controller.IsAnyPipelineRunning)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is currently running, cancelling patch execution");
+            // TODO maybe we should just show the name of the respective pipeline here? Would make more sense, especially since we differentiate them from controller names already.
+            this.Platform.ErrorPrompt($"Cannot patch or reconfigure while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
         
-        if (this.Pipeline.State is PipelineState.Cancelled or PipelineState.Error or PipelineState.Finished)
+        if (mainPipeline.State is PipelineState.Cancelled or PipelineState.Error or PipelineState.Finished)
         {
-            RefresherState.Logger.LogDebug(LogType.PatchForm, $"Resetting pipeline before execution because state is {this.Pipeline.State}");
-            this.Pipeline.Reset();
+            RefresherState.Logger.LogDebug(LogType.PatchForm, $"Resetting patch pipeline before execution because state is {mainPipeline.State}");
+            mainPipeline.Reset();
         }
         
         if (!this.UsedAutoDiscover && this.AutoDiscoverButton != null)
@@ -304,8 +419,9 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             {
                 case DialogResult.Yes:
                     this.OnAutoDiscoverClick(this, EventArgs.Empty);
-                    return;
+                    return; // TODO should we immediately proceed with patching after AutoDiscover succeeds here?
                 case DialogResult.No:
+                    // TODO allow user to set this dialog to not show again
                     MessageBox.Show("Okay, AutoDiscover won't be used. If you have issues with this patch, try using it next time.\n" +
                                     "You can also try clicking 'Revert EBOOT' before patching to undo any server-specific patches that may cause issues.\n\n" +
                                     "Click OK to proceed with patching.", "AutoDiscover", MessageBoxType.Warning);
@@ -317,112 +433,145 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             }
         }
 
-        this.AddFormInputsToPipelineInternal();
+        this.AddFormInputsToControllerInternal();
 
-        this.Controller?.MainButtonClick();
-        this.UpdateFormState();
+        Task.Run(async () =>
+        {
+            try
+            {
+                await this.Controller.ExecutePipeline(mainPipeline);
+                this.UpdateFormState();
+            }
+            catch (Exception ex)
+            {
+                RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error happened while patching: {ex.Message}"); // just the message is enough for now
+            }
+        });
     }
     
     protected virtual void OnRevertPatchClick(object? sender, EventArgs e)
     {
-        if (this.Pipeline == null || this.ServerUrlInput == null)
+        Pipeline? revertPipeline = this.Controller.RevertPatchPipeline;
+
+        if (revertPipeline == null)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline or URL input is null, cancelling patch revert");
+            this.Platform.ErrorPrompt($"Cannot revert your patch, because the responsible pipeline is missing! Please report this as an issue!");
+            return;
+        }
+
+        if (revertPipeline.IsRunning)
+        {
+            revertPipeline.Cancel();
             return;
         }
         
-        if (this.Pipeline.State == PipelineState.Running)
+        if (this.Controller.IsAnyPipelineRunning)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is currently running, cancelling patch revert");
+            this.Platform.ErrorPrompt($"Cannot revert your patch while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
         
-        this.AddFormInputsToPipelineInternal();
+        this.AddFormInputsToControllerInternal();
         
         Task.Run(async () =>
         {
             try
             {
-                await this.Pipeline!.RevertGameEbootAsync();
+                await this.Controller.ExecutePipeline(revertPipeline);
+                this.UpdateFormState();
             }
             catch (Exception ex)
             {
-                RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error while reverting the game's EBOOT: {ex}");
+                RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error happened while reverting your game patch: {ex.Message}"); // just the message is enough for now
             }
         });
     }
 
     protected void OnAutoDiscoverClick(object? sender, EventArgs e)
     {
-        if (this.Pipeline == null || this.ServerUrlInput == null)
+        Pipeline? autoDiscoverPipeline = this.Controller.AutoDiscoverPipeline;
+
+        if (autoDiscoverPipeline == null)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline or URL input is null, cancelling AutoDiscover");
+            this.Platform.ErrorPrompt($"Cannot execute AutoDiscover, because the responsible pipeline is missing! Please report this as an issue!");
+            return;
+        }
+
+        if (autoDiscoverPipeline.IsRunning)
+        {
+            autoDiscoverPipeline.Cancel();
+            return;
+        }
+
+        if (this.ServerUrlInput == null)
+        {
+            this.Platform.ErrorPrompt($"Cannot execute AutoDiscover, because the server URL input field is missing! Please report this as an issue!");
             return;
         }
         
-        if (this.Pipeline.State == PipelineState.Running)
+        if (this.Controller.IsAnyPipelineRunning)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is currently running, cancelling AutoDiscover");
+            this.Platform.ErrorPrompt($"Cannot execute AutoDiscover while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
         
-        TextControl control = this.ServerUrlInput.Input;
-
-        string url = control.Text;
-        this.Controller?.AutoDiscoverButtonClick(url, autoDiscover =>
+        this.AddFormInputsToControllerInternal();
+        
+        Task.Run(async () =>
         {
-            this.UsedAutoDiscover = true;
+            try
+            {
+                bool success = await this.Controller.ExecutePipeline(autoDiscoverPipeline);
 
-            Debug.Assert(this.AutoDiscoverButton != null);
-            this.AutoDiscoverButton.Enabled = false;
-
-            control.Text = autoDiscover.Url;
-            control.Enabled = false; // TODO allow to re-enable
+                if (success)
+                {
+                    this.UsedAutoDiscover = success;
+                    this.ServerUrlInput.Input.Text = autoDiscoverPipeline.Context.GetServerUrl();
+                    this.UpdateFormState();
+                }
+                
+            }
+            catch (Exception ex)
+            {
+                RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error happened while executing AutoDiscover: {ex.Message}"); // just the message is enough for now
+            }
         });
     }
     
     protected void OnCopyJoinKeyClick(object? sender, EventArgs e)
     {
-        if (this.Pipeline == null || this.JoinKeyInput == null)
+        if (this.JoinKeyInput == null)
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline or join key input is null, cancelling join key URL copy");
+            this.Platform.ErrorPrompt($"Cannot copy Join Key URL because the Join Key input is missing!");
             return;
         }
-        
-        if (this.Pipeline.State == PipelineState.Running)
+        if (string.IsNullOrWhiteSpace(this.Controller.ShorthandUrlId))
         {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is currently running, cancelling join key URL copy");
+            this.Platform.ErrorPrompt($"Cannot copy Join Key URL because this patch form does not seem to support it! Please report this as an issue!");
             return;
         }
-        
-        Debug.Assert(this.Pipeline.ShorthandUrlId != null);
         
         TextControl control = this.JoinKeyInput.Input;
         string key = control.Text;
         
         if((Keyboard.Modifiers & Keys.Shift) != 0 || (Keyboard.Modifiers & Keys.Control) != 0) 
-            Clipboard.Instance.Text = $"refresher://join/{this.Pipeline.ShorthandUrlId}?{key}";
+            Clipboard.Instance.Text = $"refresher://join/{this.Controller.ShorthandUrlId}?{key}";
         else
-            Clipboard.Instance.Text = $"https://go.lbpbonsai.com/join/{this.Pipeline.ShorthandUrlId}?{key}";
+            Clipboard.Instance.Text = $"https://go.lbpbonsai.com/join/{this.Controller.ShorthandUrlId}?{key}";
 
         MessageBox.Show("Copied!", "Success");
     }
     
     protected void OnViewGuideClick(object? sender, EventArgs _)
     {
-        if (this.Pipeline == null)
-        {
-            RefresherState.Logger.LogWarning(LogType.PatchForm, $"Pipeline is null, cancelling guide open");
-            return;
-        }
-
-        if (this.Pipeline.GuideLink == null)
+        // guide link is now directly composed from the shorthand URL
+        if (string.IsNullOrWhiteSpace(this.Controller.ShorthandUrlId))
         {
             MessageBox.Show("No guide exists for this patch method yet, so stay tuned!", MessageBoxType.Warning);
             return;
         }
 
-        string url = this.Pipeline.GuideLink;
+        string url = this.Controller.GuideLink;
         this.Platform.OpenUrl(new Uri(url));
     }
 

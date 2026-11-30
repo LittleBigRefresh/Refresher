@@ -1,20 +1,13 @@
 using Refresher.Core.Patching.Steps.Common;
 using Refresher.Core.Patching.Steps.RPCS3;
-using Refresher.Core.Verification;
 
 namespace Refresher.Core.Patching.Pipelines.Lbp;
 
+// TODO this pipeline will be removed when we rework LBP RPCS3 patching.
 public class LbpRPCS3PatchPipeline : Pipeline
 {
-    public override string Name => "LBP RPCS3 Patch";
-
-    protected override Type SetupAccessorStepType => typeof(SetupEmulatorAccessorStep);
-    public override bool ReplacesEboot => true;
-
-    public override string GuideLink => "https://docs.littlebigrefresh.com/rpcs3";
-    public override string? ShorthandUrlId => "rpcs3";
-
-    public override IEnumerable<string> GameNameFilters => GameNames.LBPWhitelist;
+    public override string Name => "Patch LBP1/2/3 on RPCS3";
+    public override bool NeedsAccessor => true;
 
     protected override List<Type> StepTypes =>
     [
@@ -37,5 +30,9 @@ public class LbpRPCS3PatchPipeline : Pipeline
         typeof(UploadPatchworkSprxStep),
         typeof(UploadPatchworkConfigurationStep),
         typeof(UploadGameEbootStep),
+
+        // Last things post-patch
+        typeof(ShowPatchSuccessfulMessage),
+        typeof(AskUserToRegisterStep),
     ];
 }

@@ -6,12 +6,8 @@ namespace Refresher.Core.Patching.Pipelines.Legacy;
 
 public class PS3PatchPipeline : Pipeline
 {
-    public override string Name => "PS3 Patch (any game)";
-
-    protected override Type SetupAccessorStepType => typeof(SetupPS3AccessorStep);
-    public override bool ReplacesEboot => true;
-
-    public override string GuideLink => "https://docs.littlebigrefresh.com/ps3";
+    public override string Name => "Patch non-LBP game on PS3";
+    public override bool NeedsAccessor => true;
 
     protected override List<Type> StepTypes =>
     [
@@ -33,5 +29,8 @@ public class PS3PatchPipeline : Pipeline
         typeof(EncryptGameEbootStep),
         typeof(BackupGameEbootBeforeReplaceStep),
         typeof(UploadGameEbootStep),
+
+        // Last things post-patch
+        typeof(ShowPatchSuccessfulMessage),
     ];
 }
