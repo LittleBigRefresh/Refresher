@@ -110,7 +110,7 @@ public abstract class PipelineController : IAccessesPlatform
             Platform = platform,
             TargetPlatform = this.TargetPlatform,
             GameNameWhitelist = this.GameNameWhitelist,
-            UserInputs = PreviousInputStorage.Inputs ?? new(), // load from file if available
+            UserInputs = PreviousInputStorage.Read(), // load from file if available
         };
 
         this.MainPipeline = this.InitializePipeline(this.MainPipelineType)!;

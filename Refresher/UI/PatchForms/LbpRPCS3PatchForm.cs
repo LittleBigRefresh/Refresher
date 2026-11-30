@@ -41,5 +41,7 @@ public class LbpRPCS3PatchForm : PipelineForm
             VerticalContentAlignment = VerticalAlignment.Stretch,
             Size = new Size(-1, -1),
         };
+
+        this.InitializeFormUpdating();
     }
 }

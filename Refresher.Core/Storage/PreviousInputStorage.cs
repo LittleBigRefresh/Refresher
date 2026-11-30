@@ -12,7 +12,7 @@ public static class PreviousInputStorage
     private static readonly string DirectoryPath;
     private static readonly string FilePath;
     
-    public static UserEnteredInputs? Inputs;
+    private static UserEnteredInputs? Inputs;
     
     static PreviousInputStorage()
     {
@@ -21,15 +21,25 @@ public static class PreviousInputStorage
         FilePath = Path.Combine(appData, ApplicationDirectory, FileName);
     }
 
-    public static void Read()
+    public static UserEnteredInputs Read()
     {
-        if (!File.Exists(FilePath))
-            return;
-        
-        using FileStream stream = File.OpenRead(FilePath);
-        using StreamReader reader = new(stream);
+        // Return in-memory cache if already loaded
+        if (Inputs != null)
+            return Inputs;
 
-        Inputs = UserEnteredInputs.FromIni(reader);
+        // Read from file if it exists, otherwise create new object and expect it to be written later.
+        if (File.Exists(FilePath))
+        {
+            using FileStream stream = File.OpenRead(FilePath);
+            using StreamReader reader = new(stream);
+            Inputs = UserEnteredInputs.FromIni(reader);
+        }
+        else
+        {
+            Inputs = new();
+        }
+        
+        return Inputs;
     }
 
     public static void Write(UserEnteredInputs inputs)

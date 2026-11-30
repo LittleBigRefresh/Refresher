@@ -49,7 +49,7 @@ public class UserEnteredInputs
             string key = line[..equals];
             string value = line[(equals + 1)..];
 
-            ini[key] = value;
+            ini[key] = value.Trim();
         }
 
         return new()
@@ -68,12 +68,12 @@ public class UserEnteredInputs
 
     public string ToIni()
     {
-        return $"ip={this.ConsoleIP} \n" +
-            $"title-id={this.TitleID} \n" +
-            $"url={this.EnteredServerUrl} \n" +
-            $"hdd0-path={this.Rpcs3DevHdd0Path} \n" +
-            $"lobby-password={this.EnteredJoinKey} \n" +
-            $"elf-input={this.InputElfPath} \n" +
+        return $"ip={this.ConsoleIP}\n" +
+            $"title-id={this.TitleID}\n" +
+            $"url={this.EnteredServerUrl}\n" +
+            $"hdd0-path={this.Rpcs3DevHdd0Path}\n" +
+            $"lobby-password={this.EnteredJoinKey}\n" +
+            $"elf-input={this.InputElfPath}\n" +
             $"elf-output={this.OutputElfPath}";
     }
 }

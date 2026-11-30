@@ -57,6 +57,12 @@ public class LegacyElfPatchForm : PipelineForm
             VerticalContentAlignment = VerticalAlignment.Stretch,
             Size = new Size(-1, -1),
         };
+
+        this.InitializeFormUpdating();
+
+        UserEnteredInputs userInputs = this.Controller.Context.UserInputs;
+        this.InputElfPicker.FilePath = userInputs.InputElfPath;
+        this.OutputElfPicker.FilePath = userInputs.OutputElfPath;
     }
 
     protected override void AddFormInputsToController()

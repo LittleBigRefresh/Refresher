@@ -20,8 +20,8 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
     protected Pipeline CurrentPipeline => this.Controller.CurrentPipeline;
     protected PipelineController Controller { get; }
 
-    protected Ps3ConnectionInput Ps3ConnectionInput { get; set; }
-    protected Rpcs3ConnectionInput Rpcs3ConnectionInput { get; set; }
+    protected Ps3ConnectionInput? Ps3ConnectionInput { get; set; }
+    protected Rpcs3ConnectionInput? Rpcs3ConnectionInput { get; set; }
     protected Button? ConnectButton => this.Ps3ConnectionInput?.LabelRow.SideButton
         ?? this.Rpcs3ConnectionInput?.LabelRow.SideButton;
 
@@ -59,8 +59,31 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         this.Controller.Initialize(this.Platform);
 
         this.UpdateSubtitle(this.Controller.Name);
+
+        RefresherState.Log += this.OnLog;
+    }
+
+    // This must run after the subclass has initialized its components, mostly because this would
+    // otherwise try to access uninitialized components.
+    protected void InitializeFormUpdating()
+    {
+        // Autofill saved inputs (controller will already have loaded them at this point)
+        UserEnteredInputs userInputs = this.Controller.Context.UserInputs;
+
+        if (this.ServerUrlInput != null)
+            this.ServerUrlInput.Input.Text = userInputs.EnteredServerUrl;
         
-        PreviousInputStorage.Read();
+        if (this.JoinKeyInput != null)
+            this.JoinKeyInput.Input.Text = userInputs.EnteredJoinKey;
+        
+        if (this.Ps3ConnectionInput != null)
+            this.Ps3ConnectionInput.Input.Text = userInputs.ConsoleIP;
+        
+        if (this.Rpcs3ConnectionInput != null)
+            this.Rpcs3ConnectionInput.DevHdd0Picker.FilePath = userInputs.Rpcs3DevHdd0Path;
+        
+        if (this.GamesDropDown != null)
+            this.GamesDropDown.Dropdown.SelectedKey = userInputs.TitleID;
 
         Thread progressThread = new(() =>
         {
@@ -84,7 +107,6 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         
         progressThread.Start();
         
-        RefresherState.Log += this.OnLog;
         this.UpdateFormState();
 
         if(this._shouldTriggerOnConnect || (this.AutoApply?.AutomaticallyApply ?? false))
@@ -191,14 +213,15 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
         // Already fill in data for all components available here, and then let sub-class fill in additional data
         // from its own components.
-        // TODO maybe we should move more of these into the subclasses? Would be a little more duplication,
-        // but more consistent and less messy here.
+        // Defaulting to what's already set in the context for inputs not used in this form will help us
+        // keep saved inputs from other forms when we re-serialize the inputs.ini, so we don't lose them
+        // just because the user has used another form. The steps of the current controller shouldn't care anyway.
         UserEnteredInputs inputs = this.Controller.Context.UserInputs;
-        inputs.EnteredServerUrl = this.ServerUrlInput?.Input.Text;
-        inputs.EnteredJoinKey = this.JoinKeyInput?.Input.Text;
-        inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey;
-        inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath;
-        inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text;
+        inputs.EnteredServerUrl = this.ServerUrlInput?.Input.Text ?? inputs.EnteredServerUrl;
+        inputs.EnteredJoinKey = this.JoinKeyInput?.Input.Text ?? inputs.EnteredJoinKey;
+        inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey ?? inputs.TitleID;
+        inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
+        inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text ?? inputs.ConsoleIP;
 
         this.AddFormInputsToController();
     }
