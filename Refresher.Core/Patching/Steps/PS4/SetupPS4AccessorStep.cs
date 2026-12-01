@@ -8,7 +8,7 @@ public class SetupPS4AccessorStep : Step
     public SetupPS4AccessorStep(Pipeline pipeline) : base(pipeline)
     {}
 
-    public override string Name { get; } = "Preparing to access files on your PS3";
+    public override string Name { get; } = "Preparing to access files on your PS4";
     public override float Progress { get; protected set; }
     public const int DefaultFTPPort = 2121; // GoldHEN defaults to this
 
