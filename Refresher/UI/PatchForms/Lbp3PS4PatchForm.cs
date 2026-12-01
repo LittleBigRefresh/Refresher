@@ -9,8 +9,6 @@ namespace Refresher.UI.PatchForms;
 public class Lbp3PS4PatchForm : PipelineForm
 {
     protected override Type ControllerType => typeof(Lbp3PS4BluesphereController);
-    protected Ps4ConnectionInput Ps4ConnectionInput { get; set; }
-    protected override Button ConnectButton => this.Ps4ConnectionInput.PortLabelRow.SideButton!;
     protected LabelledRow BluesphereTokenRow { get; set; }
     protected TextBox BluesphereTokenInput { get; set; }
 
@@ -50,6 +48,10 @@ public class Lbp3PS4PatchForm : PipelineForm
         };
 
         this.InitializeFormUpdating();
+
+        // Fill in additional inputs not handled in PipelineForm
+        UserEnteredInputs userInputs = this.Controller.Context.UserInputs;
+        this.BluesphereTokenInput.Text = userInputs.BluesphereToken;
     }
 
     protected override void AddFormInputsToController()
@@ -57,13 +59,6 @@ public class Lbp3PS4PatchForm : PipelineForm
         base.AddFormInputsToController();
 
         UserEnteredInputs inputs = this.Controller.Context.UserInputs;
-        inputs.PS4ConsoleIP = this.Ps4ConnectionInput.IpInput.Text;
-
-        if (!int.TryParse(this.Ps4ConnectionInput.PortInput.Text, out int ps4Port))
-        {
-            this.Platform.ErrorPrompt("The PS4 FTP port you entered is not a number!");
-            return;
-        }
-        inputs.PS4ConsolePort = ps4Port;
+        inputs.BluesphereToken = this.BluesphereTokenInput.Text;
     }
 }

@@ -22,8 +22,10 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
     protected Ps3ConnectionInput? Ps3ConnectionInput { get; set; }
     protected Rpcs3ConnectionInput? Rpcs3ConnectionInput { get; set; }
+    protected Ps4ConnectionInput? Ps4ConnectionInput { get; set; }
     protected virtual Button? ConnectButton => this.Ps3ConnectionInput?.LabelRow.SideButton
-        ?? this.Rpcs3ConnectionInput?.LabelRow.SideButton;
+        ?? this.Rpcs3ConnectionInput?.LabelRow.SideButton
+        ?? this.Ps4ConnectionInput?.PortLabelRow.SideButton;
 
     protected Button? PatchButton { get; set; }
     protected Button? RevertPatchButton { get; set; }
@@ -81,7 +83,13 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         
         if (this.Rpcs3ConnectionInput != null)
             this.Rpcs3ConnectionInput.DevHdd0Picker.FilePath = userInputs.Rpcs3DevHdd0Path;
-        
+
+        if (this.Ps4ConnectionInput != null)
+        {
+            this.Ps4ConnectionInput.IpInput.Text = userInputs.PS4ConsoleIP;
+            this.Ps4ConnectionInput.PortInput.Text = userInputs.PS4ConsolePort + "";
+        }
+
         // Not setting dropdown to title ID here because it'll always be disabled, and its contents
         // will always be reset on connection, so do it later.
 
@@ -132,12 +140,15 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         }
     }
 
-    protected virtual void UpdateFormState()
+    /// <returns>
+    /// Whether the form GUI was updated.
+    /// </returns>
+    protected virtual bool UpdateFormState()
     {
         if (this.Controller == null)
         {
             RefresherState.Logger.LogWarning(LogType.PatchForm, $"Controller is null, not updating form state");
-            return;
+            return false;
         }
         
         bool isAnyPipelineRunning = this.Controller.IsAnyPipelineRunning;
@@ -190,6 +201,12 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
             if (this.Ps3ConnectionInput != null)
                 this.Ps3ConnectionInput.Input.Enabled = enableConnectionInput;
+
+            if (this.Ps4ConnectionInput != null)
+            {
+                this.Ps4ConnectionInput.IpInput.Enabled = enableConnectionInput;
+                this.Ps4ConnectionInput.PortInput.Enabled = enableConnectionInput;
+            }
         }
             
         if(this.RevertPatchButton != null && this.Controller.RevertPatchPipeline != null)
@@ -203,6 +220,8 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             this.PatchButton.Enabled = !isAnyPipelineRunning || this.Controller.MainPipeline.IsRunning;
             this.PatchButton.Text = this.Controller.MainPipeline.GetStateText();
         }
+
+        return true;
     }
 
     protected bool _shouldTriggerOnConnect = false;
@@ -217,11 +236,25 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         // keep saved inputs from other forms when we re-serialize the inputs.ini, so we don't lose them
         // just because the user has used another form. The steps of the current controller shouldn't care anyway.
         UserEnteredInputs inputs = this.Controller.Context.UserInputs;
+
+        if (this.Ps4ConnectionInput != null)
+        {
+            if (int.TryParse(this.Ps4ConnectionInput.PortInput.Text, out int ps4Port))
+            {
+                inputs.PS4ConsolePort = ps4Port;
+            }
+            else
+            {
+                this.Platform.ErrorPrompt("Your PS4 FTP port is not a valid number! Cancelling operation.");
+                return;
+            }
+        }
         inputs.EnteredServerUrl = this.ServerUrlInput?.Input.Text ?? inputs.EnteredServerUrl;
         inputs.EnteredJoinKey = this.JoinKeyInput?.Input.Text ?? inputs.EnteredJoinKey;
         inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey ?? inputs.TitleID;
         inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
         inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text ?? inputs.ConsoleIP;
+        inputs.PS4ConsoleIP = this.Ps4ConnectionInput?.IpInput.Text ?? inputs.ConsoleIP;
         RefresherState.Logger.LogDebug(LogType.Pipeline, $"AddFormInputsToControllerInternal server URL input: {this.ServerUrlInput?.Input.Text}, context {this.Controller.Context.UserInputs.EnteredServerUrl}, AD {this.Controller.Context.AutoDiscover?.Url}");
 
         this.AddFormInputsToController();
