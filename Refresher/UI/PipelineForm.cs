@@ -22,7 +22,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
     protected Ps3ConnectionInput? Ps3ConnectionInput { get; set; }
     protected Rpcs3ConnectionInput? Rpcs3ConnectionInput { get; set; }
-    protected Button? ConnectButton => this.Ps3ConnectionInput?.LabelRow.SideButton
+    protected virtual Button? ConnectButton => this.Ps3ConnectionInput?.LabelRow.SideButton
         ?? this.Rpcs3ConnectionInput?.LabelRow.SideButton;
 
     protected Button? PatchButton { get; set; }
@@ -222,6 +222,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey ?? inputs.TitleID;
         inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
         inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text ?? inputs.ConsoleIP;
+        RefresherState.Logger.LogDebug(LogType.Pipeline, $"AddFormInputsToControllerInternal server URL input: {this.ServerUrlInput?.Input.Text}, context {this.Controller.Context.UserInputs.EnteredServerUrl}, AD {this.Controller.Context.AutoDiscover?.Url}");
 
         this.AddFormInputsToController();
     }
@@ -402,6 +403,8 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             this.Platform.ErrorPrompt($"Cannot patch or reconfigure while there are any pipelines running! Wait for them to finish, or cancel them and then try again!");
             return;
         }
+
+        RefresherState.Logger.LogDebug(LogType.Pipeline, $"OnPatchButtonClick server URL input: {this.ServerUrlInput.Input.Text}, context {this.Controller.Context.UserInputs.EnteredServerUrl}, AD {this.Controller.Context.AutoDiscover?.Url}");
         
         if (mainPipeline.State is PipelineState.Cancelled or PipelineState.Error or PipelineState.Finished)
         {
