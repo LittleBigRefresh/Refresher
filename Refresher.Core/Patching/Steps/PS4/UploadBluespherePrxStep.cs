@@ -1,5 +1,5 @@
+using Refresher.Core.Accessors;
 using Refresher.Core.Patching.Pipelines;
-using Refresher.Core.Platform;
 
 namespace Refresher.Core.Patching.Steps.PS4;
 
@@ -12,6 +12,6 @@ public class UploadBluespherePrxStep : Step
     public override float Progress { get; protected set; }
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        
+        PS4PatchAccessor accessor = (PS4PatchAccessor)this.Pipeline.Accessor!;
     }
 }
