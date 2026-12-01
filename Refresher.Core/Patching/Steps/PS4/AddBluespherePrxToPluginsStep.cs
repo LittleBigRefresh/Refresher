@@ -27,7 +27,7 @@ public class AddBluespherePrxToPluginsStep : Step
         // TODO should we leave paths for other unknown plugins in, instead of overwriting everything for LBP3?
         foreach (string titleID in LBP3TitleIDs)
         {
-            file = IniHelper.LazilyOverwriteGroupChunk(file, titleID, $"[{titleID}]\n{PS4PatchAccessor.RemoteBluespherePluginPath}");
+            file = IniHelper.LazilyOverwriteGroupChunk(file, titleID, $"[{titleID}]\n{PS4PatchAccessor.RemoteBluespherePrxPath}");
         }
 
         File.WriteAllText(accessor.CachedGoldhenPluginConfigPath!, file);

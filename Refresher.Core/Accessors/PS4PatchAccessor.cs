@@ -4,7 +4,7 @@ public class PS4PatchAccessor : FTPPatchAccessor, IDisposable
 {
     public const string RemoteBluesphereConfigPath = "/data/bluesphere/bluesphere.ini";
     public const string RemoteBluesphereTokenPath = "/data/bluesphere/bluesphere.txt";
-    public const string RemoteBluespherePluginPath = "/data/GoldHEN/plugins/LBP3Plugin.prx";
+    public const string RemoteBluespherePrxPath = "/data/GoldHEN/plugins/LBP3Plugin.prx";
     public const string RemoteGoldhenPluginConfigPath = "/data/GoldHEN/plugins.ini";
 
     public string? CachedBluesphereConfigPath;

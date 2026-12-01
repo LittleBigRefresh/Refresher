@@ -18,10 +18,10 @@ public class UploadBluespherePrxStep : Step
         {
             const string prxName = "LBP3Plugin.prx";
 
-            this.Pipeline.Accessor!.CreateDirectoryIfNotExists(PS4PatchAccessor.RemoteBluespherePluginPath);
+            this.Pipeline.Accessor!.CreateDirectoryIfNotExists(PS4PatchAccessor.RemoteBluespherePrxPath);
 
-            if (this.Pipeline.Accessor!.FileExists(PS4PatchAccessor.RemoteBluespherePluginPath))
-                this.Pipeline.Accessor!.RemoveFile(PS4PatchAccessor.RemoteBluespherePluginPath);
+            if (this.Pipeline.Accessor!.FileExists(PS4PatchAccessor.RemoteBluespherePrxPath))
+                this.Pipeline.Accessor!.RemoveFile(PS4PatchAccessor.RemoteBluespherePrxPath);
             
             this.Progress = 0.5f;
 
@@ -29,11 +29,11 @@ public class UploadBluespherePrxStep : Step
 
             if (File.Exists(prxName) && this.Platform.Ask(question) == QuestionResult.Yes)
             {
-                this.Pipeline.Accessor.UploadFile(prxName, PS4PatchAccessor.RemoteBluespherePluginPath);
+                this.Pipeline.Accessor.UploadFile(prxName, PS4PatchAccessor.RemoteBluespherePrxPath);
             }
             else
             {
-                using Stream writeStream = this.Pipeline.Accessor.OpenWrite(PS4PatchAccessor.RemoteBluespherePluginPath);
+                using Stream writeStream = this.Pipeline.Accessor.OpenWrite(PS4PatchAccessor.RemoteBluespherePrxPath);
                 using Stream? readStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(prxName);
 
                 if (readStream == null)
