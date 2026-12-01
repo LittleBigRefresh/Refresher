@@ -1,3 +1,5 @@
+using Refresher.Core.Patching.Steps.PS3;
+
 namespace Refresher.Core.Patching.Pipelines;
 
 /// <summary>
@@ -71,7 +73,7 @@ public class UserEnteredInputs
             // ip -> ps3-ip, url -> server-main-url, hdd0-path -> rpcs3-hdd0-path etc.
             ConsoleIP = ini.GetValueOrDefault("ip"),
             PS4ConsoleIP = ini.GetValueOrDefault("ps4-ip"),
-            PS4ConsolePort = int.TryParse(ini.GetValueOrDefault("ps4-port"), out int ps4Port) ? ps4Port : 0,
+            PS4ConsolePort = int.TryParse(ini.GetValueOrDefault("ps4-port"), out int ps4Port) ? ps4Port : SetupPS4AccessorStep.DefaultFTPPort,
             BluesphereToken = ini.GetValueOrDefault("bluesphere-token"),
             TitleID = ini.GetValueOrDefault("title-id"),
             EnteredServerUrl = ini.GetValueOrDefault("url"),

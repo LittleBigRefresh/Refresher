@@ -237,24 +237,18 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         // just because the user has used another form. The steps of the current controller shouldn't care anyway.
         UserEnteredInputs inputs = this.Controller.Context.UserInputs;
 
-        if (this.Ps4ConnectionInput != null)
-        {
-            if (int.TryParse(this.Ps4ConnectionInput.PortInput.Text, out int ps4Port))
-            {
-                inputs.PS4ConsolePort = ps4Port;
-            }
-            else
-            {
-                this.Platform.ErrorPrompt("Your PS4 FTP port is not a valid number! Cancelling operation.");
-                return;
-            }
-        }
         inputs.EnteredServerUrl = this.ServerUrlInput?.Input.Text ?? inputs.EnteredServerUrl;
         inputs.EnteredJoinKey = this.JoinKeyInput?.Input.Text ?? inputs.EnteredJoinKey;
         inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey ?? inputs.TitleID;
         inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
         inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text ?? inputs.ConsoleIP;
-        inputs.PS4ConsoleIP = this.Ps4ConnectionInput?.IpInput.Text ?? inputs.ConsoleIP;
+
+        if (this.Ps4ConnectionInput != null)
+        {
+            inputs.PS4ConsoleIP = this.Ps4ConnectionInput.IpInput.Text;
+            inputs.PS4ConsolePort = int.TryParse(this.Ps4ConnectionInput.PortInput.Text, out int ps4Port) ? ps4Port : null; // accessor step will properly validate this
+        }
+        
         RefresherState.Logger.LogDebug(LogType.Pipeline, $"AddFormInputsToControllerInternal server URL input: {this.ServerUrlInput?.Input.Text}, context {this.Controller.Context.UserInputs.EnteredServerUrl}, AD {this.Controller.Context.AutoDiscover?.Url}");
 
         this.AddFormInputsToController();

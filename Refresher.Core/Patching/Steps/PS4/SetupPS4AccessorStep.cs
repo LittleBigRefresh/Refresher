@@ -18,11 +18,11 @@ public class SetupPS4AccessorStep : Step
         int? remotePort = this.UserInputs.PS4ConsolePort;
         if (string.IsNullOrWhiteSpace(remoteIp))
         {
-            return this.Fail("PS4 Console IP is empty! You must enter your jailbroken PS4's IP address before using this option! \n\nPatch was cancelled.");
+            return this.Fail("PS4 Console IP is empty! You must enter your jailbroken PS4's IP address before using this option! \n\nOperation was cancelled.");
         }
         if (remotePort == null)
         {
-            this.Platform.WarnPrompt($"You didn't specify your PS4's FTP server port! We will default to {DefaultFTPPort}, but if connection to your PS4 fails, try setting that field!");
+            this.Platform.WarnPrompt($"PS4 FTP port is empty or not a number! \n\nWe will default to {DefaultFTPPort}, but if connection to your PS4 fails, try setting the field to the port number your GoldHEN is using!");
             remotePort = DefaultFTPPort;
         }
 
