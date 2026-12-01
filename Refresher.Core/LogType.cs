@@ -24,4 +24,5 @@ public enum LogType : byte
     Platform,
     RefresherForm,
     PipelineController,
+    PS4,
 }
