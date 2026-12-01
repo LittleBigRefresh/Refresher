@@ -22,11 +22,24 @@ public class UserEnteredInputs
     public string? Rpcs3DevHdd0Path { get; set; }
 
     /// <summary>
-    /// The IP address of the console, so we could connect to its FTP server
+    /// The IP address of the PS3, so we could connect to its FTP server
     /// </summary>
     public string? ConsoleIP { get; set; }
-    
-    // TODO PS4 inputs, like FTP port and bluesphere token
+
+    /// <summary>
+    /// The IP address of the PS4, so we could connect to its FTP server
+    /// </summary>
+    public string? PS4ConsoleIP { get; set; }
+
+    /// <summary>
+    /// The port of the PS4, so we could connect to its FTP server
+    /// </summary>
+    public int? PS4ConsolePort { get; set; }
+
+    /// <summary>
+    /// The Bluesphere token to send to the PS4, so the LBP3 PRX plugin could make the game auth on Bluesphere
+    /// </summary>
+    public string? BluesphereToken { get; set; }
 
     // Legacy stuff
     public string? InputElfPath { get; set; }
@@ -57,6 +70,9 @@ public class UserEnteredInputs
             // TODO maybe we want to rename some of these keys eventually to be accurate and to not collide with some future stuff?
             // ip -> ps3-ip, url -> server-main-url, hdd0-path -> rpcs3-hdd0-path etc.
             ConsoleIP = ini.GetValueOrDefault("ip"),
+            PS4ConsoleIP = ini.GetValueOrDefault("ps4-ip"),
+            PS4ConsolePort = int.TryParse(ini.GetValueOrDefault("ps4-port"), out int ps4Port) ? ps4Port : 0,
+            BluesphereToken = ini.GetValueOrDefault("bluesphere-token"),
             TitleID = ini.GetValueOrDefault("title-id"),
             EnteredServerUrl = ini.GetValueOrDefault("url"),
             Rpcs3DevHdd0Path = ini.GetValueOrDefault("hdd0-path"),
@@ -69,6 +85,9 @@ public class UserEnteredInputs
     public string ToIni()
     {
         return $"ip={this.ConsoleIP}\n" +
+            $"ps4-ip={this.PS4ConsoleIP}\n" +
+            $"ps4-port={this.PS4ConsolePort}\n" +
+            $"bluesphere-token={this.BluesphereToken}\n" +
             $"title-id={this.TitleID}\n" +
             $"url={this.EnteredServerUrl}\n" +
             $"hdd0-path={this.Rpcs3DevHdd0Path}\n" +
