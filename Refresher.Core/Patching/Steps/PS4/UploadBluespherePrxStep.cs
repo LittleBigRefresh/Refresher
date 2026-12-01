@@ -12,29 +12,31 @@ public class UploadBluespherePrxStep : Step
 
     public override string Name { get; } = "Uploading Bluesphere's LBP3Plugin.prx module";
     public override float Progress { get; protected set; }
+    public const string PrxName = "LBP3Plugin.prx";
+    public const string PluginsFolder = "/data/GoldHEN/plugins/";
+
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
         PatchAccessor.Try(this, () =>
         {
-            const string prxName = "LBP3Plugin.prx";
 
-            this.Pipeline.Accessor!.CreateDirectoryIfNotExists(PS4PatchAccessor.RemoteBluespherePrxPath);
+            this.Pipeline.Accessor!.CreateDirectoryIfNotExists(PluginsFolder);
 
             if (this.Pipeline.Accessor!.FileExists(PS4PatchAccessor.RemoteBluespherePrxPath))
                 this.Pipeline.Accessor!.RemoveFile(PS4PatchAccessor.RemoteBluespherePrxPath);
             
             this.Progress = 0.5f;
 
-            const string question = "Found custom LBP3Plugin.prx next to exe file, upload that instead?";
+            const string question = $"Found custom {PrxName} next to exe file, upload that instead?";
 
-            if (File.Exists(prxName) && this.Platform.Ask(question) == QuestionResult.Yes)
+            if (File.Exists(PrxName) && this.Platform.Ask(question) == QuestionResult.Yes)
             {
-                this.Pipeline.Accessor.UploadFile(prxName, PS4PatchAccessor.RemoteBluespherePrxPath);
+                this.Pipeline.Accessor.UploadFile(PrxName, PS4PatchAccessor.RemoteBluespherePrxPath);
             }
             else
             {
                 using Stream writeStream = this.Pipeline.Accessor.OpenWrite(PS4PatchAccessor.RemoteBluespherePrxPath);
-                using Stream? readStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(prxName);
+                using Stream? readStream = Assembly.GetExecutingAssembly().GetManifestResourceStream(PrxName);
 
                 if (readStream == null)
                 {
