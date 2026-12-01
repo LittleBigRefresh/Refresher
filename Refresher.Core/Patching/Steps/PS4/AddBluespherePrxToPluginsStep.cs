@@ -23,6 +23,7 @@ public class AddBluespherePrxToPluginsStep : Step
     {
         PS4PatchAccessor accessor = (PS4PatchAccessor)this.Pipeline.Accessor!;
         string file = File.ReadAllText(accessor.CachedGoldhenPluginConfigPath!); // TODO should we handle this?
+        RefresherState.Logger.LogDebug(LogType.PS4, $"Received plugins.ini: {file}");
 
         // TODO should we leave paths for other unknown plugins in, instead of overwriting everything for LBP3?
         foreach (string titleID in LBP3TitleIDs)
@@ -30,6 +31,7 @@ public class AddBluespherePrxToPluginsStep : Step
             file = IniHelper.LazilyOverwriteGroupChunk(file, titleID, $"[{titleID}]\n{PS4PatchAccessor.RemoteBluespherePrxPath}");
         }
 
+        RefresherState.Logger.LogDebug(LogType.PS4, $"Edited plugins.ini: {file}");
         File.WriteAllText(accessor.CachedGoldhenPluginConfigPath!, file);
         return Task.CompletedTask;
     }

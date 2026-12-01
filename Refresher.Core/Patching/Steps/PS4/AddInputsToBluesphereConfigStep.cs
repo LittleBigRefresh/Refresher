@@ -15,6 +15,7 @@ public class AddInputsToBluesphereConfigStep : Step
     {
         PS4PatchAccessor accessor = (PS4PatchAccessor)this.Pipeline.Accessor!;
         string file = File.ReadAllText(accessor.CachedBluesphereConfigPath!); // TODO should we handle this?
+        RefresherState.Logger.LogDebug(LogType.PS4, $"Received bluesphere.ini: {file}");
 
         string configGroup =
         $"""
@@ -24,10 +25,12 @@ public class AddInputsToBluesphereConfigStep : Step
         digestKey = {((this.AutoDiscover?.UsesCustomDigestKey ?? false) ? "CustomServerDigest" : "")}
         headlessMode = false
         lobbyPassword = {this.UserInputs.EnteredJoinKey}
-        randomizeNetworkKey = {string.IsNullOrEmpty(this.UserInputs.EnteredJoinKey)}
-        """;
+        randomizeNetworkKey = {string.IsNullOrEmpty(this.UserInputs.EnteredJoinKey).ToString().ToLower()}
+        """; // ToLower so we get true/false instead of True/False
 
         file = IniHelper.LazilyOverwriteGroupChunk(file, "LittleBigPlanet3", configGroup);
+
+        RefresherState.Logger.LogDebug(LogType.PS4, $"Edited bluesphere.ini: {file}");
         File.WriteAllText(accessor.CachedBluesphereConfigPath!, file);
 
         return Task.CompletedTask;
