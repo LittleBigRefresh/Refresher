@@ -3,9 +3,9 @@ using Refresher.Core.Patching.Pipelines;
 
 namespace Refresher.Core.Patching.Steps.PS4;
 
-public class UploadGoldhenConfigStep : Step
+public class UploadGoldhenPluginConfigStep : Step
 {
-    public UploadGoldhenConfigStep(Pipeline pipeline) : base(pipeline)
+    public UploadGoldhenPluginConfigStep(Pipeline pipeline) : base(pipeline)
     {}
 
     public override string Name { get; } = "Uploading our edited Goldhen plugins.ini config";
