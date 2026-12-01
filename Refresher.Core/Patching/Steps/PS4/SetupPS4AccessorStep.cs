@@ -28,10 +28,14 @@ public class SetupPS4AccessorStep : Step
 
         RefresherState.Logger.LogDebug(LogType.PS3, $"Using PS4 IP {remoteIp} and port {remotePort}");
         
-        PatchAccessor.Try(this, () =>
+        try
         {
             this.Pipeline.Accessor = new PS4PatchAccessor(remoteIp, remotePort.Value);
-        });
+        }
+        catch (Exception ex)
+        {
+            this.Fail($"Could not connect to your PS4 via FTP ({remoteIp}:{remotePort})! \n\nMake sure that GoldHEN's FTP server is running, your PS4 is in the same local network as this computer, and that you've entered the correct IP and port!\n\nError message: {ex.Message}");
+        }
 
         return Task.CompletedTask;
     }
