@@ -27,6 +27,9 @@
         <EmbeddedResource Include="Resources/patchwork-rpcs3.sprx" Condition="Exists('Resources/patchwork-rpcs3.sprx')">
             <LogicalName>patchwork-rpcs3.sprx</LogicalName>
         </EmbeddedResource>
+        <EmbeddedResource Include="Resources/LBP3Plugin.prx" Condition="Exists('Resources/LBP3Plugin.prx')">
+            <LogicalName>LBP3Plugin.prx</LogicalName>
+        </EmbeddedResource>
     </ItemGroup>
 
 </Project>
