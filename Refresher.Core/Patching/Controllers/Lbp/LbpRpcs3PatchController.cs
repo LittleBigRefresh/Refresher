@@ -14,5 +14,5 @@ public class LbpRpcs3PatchController() : PipelineController()
 
     protected override Type MainPipelineType => typeof(LbpRpcs3PatchPipeline);
     protected override Type AutoDiscoverPipelineType => typeof(AutoDiscoverPipeline);
-    protected override Type? TargetPlatformConnectPipelineType => typeof(DownloadGameListPipeline);
+    protected override Type TargetPlatformConnectPipelineType => typeof(DownloadGameListPipeline);
 }

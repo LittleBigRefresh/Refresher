@@ -27,7 +27,7 @@ public class RevertAllEbootsFromBackupsStep : Step
                 if (!this.Pipeline.Accessor!.FileExists(backup))
                     continue;
                 
-                RefresherState.Logger.LogInfo(LogType.InfoRetrieval, $"Reverting legacy patch for '{game.Name}'...");
+                RefresherState.Logger.LogInfo(LogType.Accessor, $"Reverting legacy patch for '{game.Name}'...");
 
                 if (this.Pipeline.Accessor!.FileExists(eboot))
                     this.Pipeline.Accessor.RemoveFile(eboot);
