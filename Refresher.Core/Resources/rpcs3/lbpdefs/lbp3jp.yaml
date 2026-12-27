@@ -1,0 +1,25 @@
+offsets:
+  user_agent: 0x00D71DE8
+  http_url: 0x00D84224
+  https_url: 0x00D84338
+  digest_key: 0x00D71BA0
+  live_url: 0x00D842EC
+  presence_url: 0x00D8429C
+  join_key: 0x00D8305C
+user_agent: PatchworkLBP3 2.0
+name: LittleBigPlanet 3
+versions:
+  - "01.21"
+title_ids:
+  - BCJS02068
+  - BCJS30095
+  - NPJA00123
+ppu_hash: PPU-1e12d443bb7b71d73d0e432c13ad6d9ea069f5f7
+patches:
+  - symbol: LBP3JPForceJoinPatch
+    offset: 0x00301e34
+    length: 28
+    type: overwrite
+  - symbol: LBP3JPScriptHook
+    offset: 0x001CFB08
+    type: hook

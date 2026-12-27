@@ -23,7 +23,7 @@ public class Rpcs3ConnectionInput : ITableRowWrapper
         // every time the form is loaded under certain circumstances.
         //this.DevHdd0Picker.FilePathChanged += onConnect;
         
-        this.LabelRow = new(this.DevHdd0Picker, "RPCS3 dev_hdd0 folder", "Select the dev_hdd0 folder of your RPCS3 installation",
+        this.LabelRow = new(this.DevHdd0Picker, "RPCS3 dev_hdd0 folder", "Select the dev_hdd0 folder of your RPCS3 installation", 
             new Button(onConnect) { Text = "Connect!" });
     }
 }

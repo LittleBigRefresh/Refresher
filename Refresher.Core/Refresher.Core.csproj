@@ -14,19 +14,17 @@
         <PackageReference Include="SCEToolSharp" Version="1.2.3" />
         <PackageReference Include="ELFSharp" Version="2.17.3" />
         <PackageReference Include="Sentry" Version="5.11.2" />
+        <PackageReference Include="Tomlyn" Version="2.11.1" />
     </ItemGroup>
     
     <ItemGroup>
       <ProjectReference Include="..\External\SPRXPatcher\SPRXPatcher\SPRXPatcher.csproj" />
+      <ProjectReference Include="..\External\patch-generator\PatchGenerator\PatchGenerator.csproj" />
     </ItemGroup>
-    
+
     <ItemGroup>
-        <EmbeddedResource Include="Resources/patchwork.sprx" Condition="Exists('Resources/patchwork.sprx')">
-            <LogicalName>patchwork.sprx</LogicalName>
-        </EmbeddedResource>
-        <EmbeddedResource Include="Resources/patchwork-rpcs3.sprx" Condition="Exists('Resources/patchwork-rpcs3.sprx')">
-            <LogicalName>patchwork-rpcs3.sprx</LogicalName>
-        </EmbeddedResource>
+        <EmbeddedResource Include="Resources\ps3\**\*" />
+        <EmbeddedResource Include="Resources\rpcs3\**\*" />
     </ItemGroup>
 
 </Project>

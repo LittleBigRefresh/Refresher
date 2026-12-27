@@ -1,6 +1,5 @@
 using Refresher.Core.Patching.Steps.Common;
 using Refresher.Core.Patching.Steps.Legacy;
-using Refresher.Core.Patching.Steps.RPCS3;
 
 namespace Refresher.Core.Patching.Pipelines.Legacy;
 

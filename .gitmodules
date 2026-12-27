@@ -1,3 +1,6 @@
 [submodule "External/SPRXPatcher"]
 	path = External/SPRXPatcher
 	url = https://github.com/LittleBigRefresh/SPRXPatcher
+[submodule "External/patch-generator"]
+	path = External/patch-generator
+	url = https://git.valtek.uk/kylometra/patch-generator-dotnet

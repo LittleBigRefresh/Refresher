@@ -22,6 +22,7 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
     protected Ps3ConnectionInput? Ps3ConnectionInput { get; set; }
     protected Rpcs3ConnectionInput? Rpcs3ConnectionInput { get; set; }
+    protected LegacyRpcs3ConnectionInput? LegacyRpcs3ConnectionInput { get; set; }
     protected Button? ConnectButton => this.Ps3ConnectionInput?.LabelRow.SideButton
         ?? this.Rpcs3ConnectionInput?.LabelRow.SideButton;
 
@@ -37,13 +38,16 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
     // We need references to these so we can easily access their values when filling them into the pipeline,
     // or incase we need to change the value (e.g. AutoDiscover)
     protected ServerUrlInput? ServerUrlInput { get; set; }
+    protected EnableJoinKeyInput? EnableJoinKeyInput { get; set; }
     protected JoinKeyInput? JoinKeyInput { get; set; }
 
     protected AutoApplyInformation? AutoApply { get; set; }
     public new IPlatformInterface Platform { get; set; }
     
     protected bool UsedAutoDiscover { get; set; } = false;
+    protected bool AutoDiscoverCompleted { get; set; } = false;
     protected bool IsConnectedToTarget { get; set; } = false;
+
 
     public PipelineForm() : this(null)
     {
@@ -72,7 +76,10 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
         if (this.ServerUrlInput != null)
             this.ServerUrlInput.Input.Text = userInputs.EnteredServerUrl;
-        
+
+        if (this.EnableJoinKeyInput != null)
+            this.EnableJoinKeyInput.Input.Checked = userInputs.EnableJoinKey;
+
         if (this.JoinKeyInput != null)
             this.JoinKeyInput.Input.Text = userInputs.EnteredJoinKey;
         
@@ -81,6 +88,9 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         
         if (this.Rpcs3ConnectionInput != null)
             this.Rpcs3ConnectionInput.DevHdd0Picker.FilePath = userInputs.Rpcs3DevHdd0Path;
+
+        if (this.LegacyRpcs3ConnectionInput != null)
+            this.LegacyRpcs3ConnectionInput.DevHdd0Picker.FilePath = userInputs.Rpcs3DevHdd0Path;
         
         // Not setting dropdown to title ID here because it'll always be disabled, and its contents
         // will always be reset on connection, so do it later.
@@ -188,20 +198,38 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             if (this.Rpcs3ConnectionInput != null)
                 this.Rpcs3ConnectionInput.DevHdd0Picker.Enabled = enableConnectionInput;
 
+            if (this.LegacyRpcs3ConnectionInput != null)
+                this.LegacyRpcs3ConnectionInput.DevHdd0Picker.Enabled = enableConnectionInput;
+
             if (this.Ps3ConnectionInput != null)
                 this.Ps3ConnectionInput.Input.Enabled = enableConnectionInput;
         }
             
-        if(this.RevertPatchButton != null && this.Controller.RevertPatchPipeline != null)
+        if (this.RevertPatchButton != null && this.Controller.RevertPatchPipeline != null)
         {
-            this.RevertPatchButton.Enabled = !isAnyPipelineRunning || this.Controller.RevertPatchPipeline.IsRunning;
-            this.RevertPatchButton.Text = this.Controller.RevertPatchPipeline.GetStateText();
+            this.RevertPatchButton.Enabled =
+                (!isAnyPipelineRunning || this.Controller.RevertPatchPipeline.IsRunning) &&
+                this.IsConnectedToTarget == true;
         }
         
         if(this.PatchButton != null)
         {
-            this.PatchButton.Enabled = !isAnyPipelineRunning || this.Controller.MainPipeline.IsRunning;
+            // If ConnectButton is null, we probably aren't requiring a platform connection (non-legacy rpcs3)
+            this.PatchButton.Enabled =
+                (!isAnyPipelineRunning || this.Controller.MainPipeline.IsRunning) &&
+                (this.IsConnectedToTarget == true || this.ConnectButton == null);
+
             this.PatchButton.Text = this.Controller.MainPipeline.GetStateText();
+        }
+
+        if (this.JoinKeyInput != null && 
+            this.EnableJoinKeyInput != null &&
+            this.JoinKeyInput.LabelRow.SideButton != null)
+        {
+            bool enabled = EnableJoinKeyInput.Input.Checked == true;
+            this.JoinKeyInput.LabelRow.Label.Visible = enabled;
+            this.JoinKeyInput.LabelRow.SideButton.Visible = enabled;
+            this.JoinKeyInput.Input.Visible = enabled;
         }
     }
 
@@ -218,9 +246,13 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
         // just because the user has used another form. The steps of the current controller shouldn't care anyway.
         UserEnteredInputs inputs = this.Controller.Context.UserInputs;
         inputs.EnteredServerUrl = this.ServerUrlInput?.Input.Text ?? inputs.EnteredServerUrl;
+        inputs.EnableJoinKey = this.EnableJoinKeyInput?.Input.Checked == true;
         inputs.EnteredJoinKey = this.JoinKeyInput?.Input.Text ?? inputs.EnteredJoinKey;
         inputs.TitleID = this.GamesDropDown?.Dropdown.SelectedKey ?? inputs.TitleID;
-        inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
+        if (this.Rpcs3ConnectionInput != null)
+            inputs.Rpcs3DevHdd0Path = this.Rpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
+        if (this.LegacyRpcs3ConnectionInput != null)
+            inputs.Rpcs3DevHdd0Path = this.LegacyRpcs3ConnectionInput?.DevHdd0Picker.FilePath ?? inputs.Rpcs3DevHdd0Path;
         inputs.ConsoleIP = this.Ps3ConnectionInput?.Input.Text ?? inputs.ConsoleIP;
 
         this.AddFormInputsToController();
@@ -262,8 +294,11 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
                 bool success = await this.Controller.ExecutePipeline(connectPipeline);
                 if (!success) return;
 
-                this.IsConnectedToTarget = true;
-                this.UpdateFormState();
+                await Application.Instance.InvokeAsync(() =>
+                {
+                    this.IsConnectedToTarget = true;
+                    this.UpdateFormState();
+                });
 
                 if (this.GamesDropDown != null)
                 {
@@ -408,6 +443,17 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             RefresherState.Logger.LogDebug(LogType.PatchForm, $"Resetting patch pipeline before execution because state is {mainPipeline.State}");
             mainPipeline.Reset();
         }
+
+        if (this.EnableJoinKeyInput?.Input.Checked == true)
+        {
+            DialogResult result = MessageBox.Show("You have enabled the use of a join key, you will not be able to use the Dive-In feature on supported servers, would you like to continue?",
+            "Warning: Join Key Enabled", MessageBoxButtons.YesNo, MessageBoxType.Question);
+
+            if (result != DialogResult.Yes)
+            {
+                return;
+            }
+        }
         
         if (!this.UsedAutoDiscover && this.AutoDiscoverButton != null)
         {
@@ -419,12 +465,13 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             {
                 case DialogResult.Yes:
                     this.OnAutoDiscoverClick(this, EventArgs.Empty);
-                    return; // TODO should we immediately proceed with patching after AutoDiscover succeeds here?
+                    break;
                 case DialogResult.No:
                     // TODO allow user to set this dialog to not show again
                     MessageBox.Show("Okay, AutoDiscover won't be used. If you have issues with this patch, try using it next time.\n" +
                                     "You can also try clicking 'Revert EBOOT' before patching to undo any server-specific patches that may cause issues.\n\n" +
                                     "Click OK to proceed with patching.", "AutoDiscover", MessageBoxType.Warning);
+                    this.AutoDiscoverCompleted = true; // Just set it here so i dont have to rescope result
                     break;
                 case DialogResult.Cancel:
                     return;
@@ -437,10 +484,18 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
         Task.Run(async () =>
         {
+            // This hopefully shouldn't hang, but this is the simplest way to wait 
+            // until autodiscover finishes without ensuring it succeeds
+            while (!this.AutoDiscoverCompleted)
+                Thread.Sleep(20);
+
             try
             {
                 await this.Controller.ExecutePipeline(mainPipeline);
-                this.UpdateFormState();
+                await Application.Instance.InvokeAsync(() =>
+                {
+                    this.UpdateFormState();
+                });
             }
             catch (Exception ex)
             {
@@ -478,7 +533,10 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             try
             {
                 await this.Controller.ExecutePipeline(revertPipeline);
-                this.UpdateFormState();
+                await Application.Instance.InvokeAsync(() =>
+                {
+                    this.UpdateFormState();
+                });
             }
             catch (Exception ex)
             {
@@ -525,9 +583,12 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
 
                 if (success)
                 {
-                    this.UsedAutoDiscover = success;
-                    this.ServerUrlInput.Input.Text = autoDiscoverPipeline.Context.GetServerUrl();
-                    this.UpdateFormState();
+                    await Application.Instance.InvokeAsync(() =>
+                    {
+                        this.UsedAutoDiscover = success;
+                        this.ServerUrlInput.Input.Text = autoDiscoverPipeline.Context.GetServerUrl();
+                        this.UpdateFormState();
+                    });
                 }
                 
             }
@@ -535,6 +596,8 @@ public abstract class PipelineForm : RefresherForm, IAccessesPlatform
             {
                 RefresherState.Logger.LogError(LogType.Pipeline, $"Unhandled error happened while executing AutoDiscover: {ex.Message}"); // just the message is enough for now
             }
+
+            this.AutoDiscoverCompleted = true;
         });
     }
     

@@ -49,6 +49,9 @@ public class FakeEncryptGameEbootStep : Step
     public override float Progress { get; protected set; }
     public override Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
+        if (this.Game.DecryptedEbootPath == null)
+            return this.Fail("EBOOT path was null");
+
         RefresherState.Logger.LogDebug(LogType.Encrypt, "Loading ELF to memory...");
         byte[] elfData = File.ReadAllBytes(this.Game.DecryptedEbootPath);
 

@@ -9,8 +9,6 @@ namespace Refresher.UI.PatchForms;
 
 public class LegacyElfPatchForm : PipelineForm
 {
-    // TODO replace with PipelineController once we move the hardcoded steps from the base Pipeline class (e.g. AutoDiscover, eboot revert),
-    // and once we make PipelineController (and superclasses of it) manage all the pipelines we need per form
     protected override Type ControllerType => typeof(ElfToElfPatchController);
 
     // these are not in their own classes because they're only used by this form, and nowhere else
