@@ -26,7 +26,7 @@ public class AutoDiscoverResponse
 
     // Added in version 4, so nullable
     [JsonPropertyName("serverOwner")]
-    public string? ServerOwner { get; set; } = "";
+    public string? ServerOwner { get; set; }
 
     [JsonPropertyName("digestKeys")]
     public AutoDiscoverDigestKeys? DigestKeys { get; set; }

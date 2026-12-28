@@ -57,14 +57,13 @@ public static class AutoDiscoverClient
                 platform.WarnPrompt(
                     $"The server's AutoDiscover version (v{autodiscover.Version}) seems to be newer than ours (v{AutoDiscoverResponse.SupportedVersion})! " +
                     $"We will try to continue, but if things go wrong, try updating Refresher.");
-            
+
             // If the server doesn't specify the exact digest key to use, but sets UsesCustomDigestKey to true,
             // manually fill in CustomServerDigest so our logic isn't too complicated.
             // Mostly for compatibility with AutoDiscover versions below 4.
+            autodiscover.DigestKeys ??= new();
             if (autodiscover.UsesCustomDigestKey == true)
             {
-                autodiscover.DigestKeys ??= new();
-
                 if (string.IsNullOrEmpty(autodiscover.DigestKeys.Sha1))
                     autodiscover.DigestKeys.Sha1 = "CustomServerDigest";
                 
@@ -76,7 +75,9 @@ public static class AutoDiscoverClient
                           $"Server Description: {autodiscover.ServerDescription}\r\n" +
                           $"Server's recommended patch URL: {autodiscover.Url}\r\n" +
                           $"Banner URL: {autodiscover.BannerImageUrl}\r\n" +
-                          $"Custom digest key?: {(autodiscover.UsesCustomDigestKey.GetValueOrDefault() ? "Yes" : "No")}";
+                          $"Server Owner: {autodiscover.ServerOwner ?? "(unknown)"}\r\n" +
+                          $"Custom digest key (SHA1): {autodiscover.DigestKeys.Sha1}\r\n" +
+                          $"Custom digest key (HMAC): {autodiscover.DigestKeys.Hmac}\r\n";
             
             RefresherState.Logger.LogInfo(LogType.AutoDiscover, text);
 
