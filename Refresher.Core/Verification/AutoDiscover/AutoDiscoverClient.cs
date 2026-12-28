@@ -53,10 +53,10 @@ public static class AutoDiscoverClient
             AutoDiscoverResponse? autodiscover = await response.Content.ReadFromJsonAsync<AutoDiscoverResponse>(cancellationToken: cancellationToken);
             if (autodiscover == null) throw new InvalidOperationException("autoresponse was null");
             
-            if(autodiscover.Version != AutoDiscoverResponse.SupportedVersion)
+            if(autodiscover.Version > AutoDiscoverResponse.SupportedVersion)
                 platform.WarnPrompt(
-                    $"The server gave a response with version v{autodiscover.Version}, but we expected v{AutoDiscoverResponse.SupportedVersion}. " +
-                    $"We will accept this response, but if things go wrong, try updating Refresher.");
+                    $"The server's AutoDiscover version (v{autodiscover.Version}) seems to be newer than ours (v{AutoDiscoverResponse.SupportedVersion})! " +
+                    $"We will try to continue, but if things go wrong, try updating Refresher.");
             
             // If the server doesn't specify the exact digest key to use, but sets UsesCustomDigestKey to true,
             // manually fill in CustomServerDigest so our logic isn't too complicated.
