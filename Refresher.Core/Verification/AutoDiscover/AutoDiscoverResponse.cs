@@ -4,7 +4,7 @@ namespace Refresher.Core.Verification.AutoDiscover;
 
 public class AutoDiscoverResponse
 {
-    public const int SupportedVersion = 3;
+    public const int SupportedVersion = 4;
 
     [JsonPropertyName("version")]
     public int Version { get; set; }
@@ -23,4 +23,11 @@ public class AutoDiscoverResponse
 
     [JsonPropertyName("usesCustomDigestKey")]
     public bool? UsesCustomDigestKey { get; set; } = false; // We mark as nullable, as this was added in version 2
+
+    // Added in version 4, so nullable
+    [JsonPropertyName("serverOwner")]
+    public string? ServerOwner { get; set; }
+
+    [JsonPropertyName("digestKeys")]
+    public AutoDiscoverDigestKeys? DigestKeys { get; set; }
 }

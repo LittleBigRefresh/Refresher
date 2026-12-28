@@ -28,8 +28,7 @@ public class InstallRPCS3PatchFilesStep : Step
         {
             server.Name = this.Pipeline.AutoDiscover.ServerBrand;
             server.Description = this.Pipeline.AutoDiscover.ServerDescription;
-            server.CustomDigest = this.Pipeline.AutoDiscover.UsesCustomDigestKey ?? false
-                ? "CustomServerDigest" : null;
+            server.CustomDigest = this.Pipeline.AutoDiscover.DigestKeys?.Sha1;
         } 
         else
         {
