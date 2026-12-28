@@ -58,6 +58,20 @@ public static class AutoDiscoverClient
                     $"The server gave a response with version v{autodiscover.Version}, but we expected v{AutoDiscoverResponse.SupportedVersion}. " +
                     $"We will accept this response, but if things go wrong, try updating Refresher.");
             
+            // If the server doesn't specify the exact digest key to use, but sets UsesCustomDigestKey to true,
+            // manually fill in CustomServerDigest so our logic isn't too complicated.
+            // Mostly for compatibility with AutoDiscover versions below 4.
+            if (autodiscover.UsesCustomDigestKey == true)
+            {
+                autodiscover.DigestKeys ??= new();
+
+                if (string.IsNullOrEmpty(autodiscover.DigestKeys.Sha1))
+                    autodiscover.DigestKeys.Sha1 = "CustomServerDigest";
+                
+                if (string.IsNullOrEmpty(autodiscover.DigestKeys.Hmac))
+                    autodiscover.DigestKeys.Hmac = "CustomServerDigest";
+            }
+            
             string text = $"Successfully found a '{autodiscover.ServerBrand}' server at the given URL!\r\n" +
                           $"Server Description: {autodiscover.ServerDescription}\r\n" +
                           $"Server's recommended patch URL: {autodiscover.Url}\r\n" +
