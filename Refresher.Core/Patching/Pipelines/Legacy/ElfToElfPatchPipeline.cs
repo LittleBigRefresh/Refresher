@@ -1,5 +1,4 @@
-﻿using Refresher.Core.Patching.Steps.Common;
-using Refresher.Core.Patching.Steps.Legacy;
+﻿using Refresher.Core.Patching.Steps.Legacy;
 
 namespace Refresher.Core.Patching.Pipelines.Legacy;
 

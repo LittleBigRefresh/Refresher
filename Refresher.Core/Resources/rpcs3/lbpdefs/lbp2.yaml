@@ -1,0 +1,37 @@
+offsets:
+  user_agent: 0x00C36320
+  http_url: 0x00c51c08
+  https_url: 0x00c51b68
+  digest_key: 0x00c361d0
+  join_key: 0x00C248CC
+user_agent: PatchworkLBP2 2.0
+name: LittleBigPlanet 2
+versions:
+  - "01.33"
+title_ids:
+  - NPUA80662
+  - BCUS98245
+  - BCUS98249
+  - BCUS90260
+  - BCUS98372
+  - NPEA00324
+  - BCES00850
+  - BCES01345
+  - BCES01693
+  - BCES01694
+  - NPEA00437
+  - BCES01086
+  - BCES01346
+  - BCAS20113
+  - BCAS20201
+  - NPHA80161
+  - BCJS30058
+ppu_hash: PPU-a74423ca913fc18e46cfe926db1d48e41f9858a9
+patches:
+  - symbol: LBP2ForceJoinPatch
+    offset: 0x0285fb8
+    length: 30
+    type: overwrite
+  - symbol: LBP2ScriptHook
+    offset: 0x00153D74
+    type: hook

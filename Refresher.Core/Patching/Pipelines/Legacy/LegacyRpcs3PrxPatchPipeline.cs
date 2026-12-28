@@ -1,10 +1,9 @@
 using Refresher.Core.Patching.Steps.Common;
 using Refresher.Core.Patching.Steps.RPCS3;
 
-namespace Refresher.Core.Patching.Pipelines.Lbp;
+namespace Refresher.Core.Patching.Pipelines.Legacy;
 
-// TODO this pipeline will be removed when we rework LBP RPCS3 patching.
-public class LbpRPCS3PatchPipeline : Pipeline
+public class LegacyRpcs3PrxPatchPipeline : Pipeline
 {
     public override string Name => "Patch LBP1/2/3 on RPCS3";
     public override bool NeedsAccessor => true;
@@ -17,6 +16,7 @@ public class LbpRPCS3PatchPipeline : Pipeline
         typeof(DownloadGameEbootStep),
         typeof(ReadEbootContentIdStep),
         typeof(DownloadGameLicenseStep),
+        //typeof(UpdatePatchworkFilesStep), // TODO: Finish update server features
         
         // Decryption and patch stage
         typeof(PrepareSceToolStep),

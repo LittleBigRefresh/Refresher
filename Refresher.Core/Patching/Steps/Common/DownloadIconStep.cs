@@ -1,4 +1,3 @@
-using Refresher.Core.Patching;
 using Refresher.Core.Patching.Pipelines;
 using Refresher.Core.Storage;
 

@@ -1,6 +1,5 @@
 using Eto.Drawing;
 using Eto.Forms;
-using Refresher.Core.Patching.Pipelines;
 using Refresher.UI.PatchForms;
 using Velopack;
 using Velopack.Exceptions;
@@ -32,6 +31,9 @@ public class MainForm : RefresherForm
 
     public MainForm() : base(string.Empty, new Size(450, -1))
     {
+        StackLayout legacyOptions = null!;
+        Button showLegacyOptions = null!;
+
         StackLayout layout;
         this.Content = layout = new StackLayout
         // ReSharper disable once RedundantExplicitParamsArrayCreation
@@ -42,22 +44,39 @@ public class MainForm : RefresherForm
             new Label(), // line break
 
             new Label { Text = "LittleBigPlanet:" },
-            new Button((_, _) => this.ShowChild<LbpPS3PatchForm>()) { Text = "Patch Unpatched LBP1/2/3 on PS3" },
+            new Button((_, _) => this.ShowChild<LbpPS3PatchForm>()) { Text = "Patch LBP1/2/3 on PS3" },
             new Button((_, _) => this.ShowChild<LbpPS3ReconfigureForm>()) { Text = "Reconfigure Patched LBPs on PS3" },
-            new Button((_, _) => this.ShowChild<LbpRPCS3PatchForm>()) { Text = "Patch Unpatched LBP1/2/3 on RPCS3" },
-            new Button((_, _) => this.ShowChild<LbpRPCS3ReconfigureForm>()) { Text = "Reconfigure Patched LBPs on RPCS3" },
+
+            new Button((_, _) => this.ShowChild<LbpRPCS3PatchForm>()) { Text = "Install Patches for LBP1/2/3 on RPCS3" },
             new Button((_, _) => this.ShowChild<Lbp3PS4PatchForm>()) { Text = "Patch LBP3 on PS4 via Bluesphere" },
 
             new Label(), // line break
 
-            new Label { Text = "Legacy options:" },
-            new Button((_, _) => this.ShowChild<LegacyPS3PatchForm>()) { Text = "Patch non-LBP PS3 game" },
-            new Button((_, _) => this.ShowChild<LegacyRPCS3PatchForm>()) { Text = "Patch non-LBP RPCS3 game" },
-            new Button((_, _) => this.ShowChild<LegacyElfPatchForm>()) { Text = ".elf->.elf Patch" },
+            showLegacyOptions = new Button((_, _) => {
+                legacyOptions.Visible = !legacyOptions.Visible;
+                showLegacyOptions.Text = legacyOptions.Visible
+                    ? "Hide Legacy Patcher Options"
+                    : "Show Legacy Patcher Options";
+            }),
+
+            legacyOptions = new StackLayout
+            ([
+                new Label { Text = "Legacy options (for advanced users):" },
+                new Button((_, _) => this.ShowChild<LegacyRPCS3PrxPatchForm>()) { Text = "Patch LBP1/2/3 on RPCS3 with PRX" },
+                new Button((_, _) => this.ShowChild<LegacyRPCS3PrxReconfigureForm>()) { Text = "Reconfigure Patched LBPs on RPCS3 with PRX" },
+                new Button((_, _) => this.ShowChild<LegacyPS3PatchForm>()) { Text = "Patch non-LBP PS3 game" },
+                new Button((_, _) => this.ShowChild<LegacyRPCS3PatchForm>()) { Text = "Patch non-LBP RPCS3 game" },
+                new Button((_, _) => this.ShowChild<LegacyElfPatchForm>()) { Text = ".elf->.elf Patch" }
+            ]),
         ]);
 
         layout.Spacing = 5;
         layout.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+
+        legacyOptions.Spacing = 5;
+        legacyOptions.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        legacyOptions.Visible = false;
+        showLegacyOptions.Text = "Show Legacy Patcher Options";
 
         this._updateStatusLabel.Text = "Loading updater...";
     }

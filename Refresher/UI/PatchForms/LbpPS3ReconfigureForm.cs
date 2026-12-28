@@ -7,8 +7,6 @@ namespace Refresher.UI.PatchForms;
 
 public class LbpPS3ReconfigureForm : PipelineForm
 {
-    // TODO replace with PipelineController once we move the hardcoded steps from the base Pipeline class (e.g. AutoDiscover, eboot revert),
-    // and once we make PipelineController (and superclasses of it) manage all the pipelines we need per form
     protected override Type ControllerType => typeof(LbpPs3ReconfigureController);
 
     public LbpPS3ReconfigureForm() : this(null)
@@ -22,6 +20,7 @@ public class LbpPS3ReconfigureForm : PipelineForm
         this.Content = new StackLayout([
             new((this.Ps3ConnectionInput = new Ps3ConnectionInput(this.OnConnect)).Row),
             new((this.ServerUrlInput = new ServerUrlInput(this.OnAutoDiscoverClick)).Row),
+            new((this.EnableJoinKeyInput = new EnableJoinKeyInput()).Row),
             new((this.JoinKeyInput = new JoinKeyInput(this.OnCopyJoinKeyClick)).Row),
 
             (this.LogDisplay = new PatchLogDisplay()).StackItem,

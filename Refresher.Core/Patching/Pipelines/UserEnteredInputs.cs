@@ -16,9 +16,8 @@ public class UserEnteredInputs
     /// <summary>
     /// Join key entered by the user, before it's hashed.
     /// </summary>
+    public bool EnableJoinKey { get; set; } = false;
     public string? EnteredJoinKey { get; set; }
-    
-    // TODO Patchwork 2.0 stuff, like UseJoinKey
 
     // TODO also allow specifying path to imported_patches.yml when we change RPCS3 patching
     public string? Rpcs3DevHdd0Path { get; set; }
@@ -78,6 +77,7 @@ public class UserEnteredInputs
             TitleID = ini.GetValueOrDefault("title-id"),
             EnteredServerUrl = ini.GetValueOrDefault("url"),
             Rpcs3DevHdd0Path = ini.GetValueOrDefault("hdd0-path"),
+            EnableJoinKey = ini.GetValueOrDefault("enable-lobby-password") == "True",
             EnteredJoinKey = ini.GetValueOrDefault("lobby-password"),
             InputElfPath = ini.GetValueOrDefault("elf-input"),
             OutputElfPath = ini.GetValueOrDefault("elf-output"),
@@ -93,6 +93,7 @@ public class UserEnteredInputs
             $"title-id={this.TitleID}\n" +
             $"url={this.EnteredServerUrl}\n" +
             $"hdd0-path={this.Rpcs3DevHdd0Path}\n" +
+            $"enable-lobby-password={this.EnableJoinKey}\n" +
             $"lobby-password={this.EnteredJoinKey}\n" +
             $"elf-input={this.InputElfPath}\n" +
             $"elf-output={this.OutputElfPath}";

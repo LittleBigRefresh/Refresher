@@ -352,3 +352,7 @@ MigrationBackup/
 
 # macOS .DS_Store
 .DS_Store
+
+# ide stuff
+.idea
+.vscode

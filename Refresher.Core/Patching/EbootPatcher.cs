@@ -14,7 +14,7 @@ namespace Refresher.Core.Patching;
 public partial class EbootPatcher : IPatcher
 {
     private readonly Lazy<List<PatchTargetInfo>> _targets;
-    private readonly Lazy<string?> _ppuHash = null;
+    private readonly Lazy<string?> _ppuHash;
 
     public bool GenerateRpcs3Patch = false;
     public string? Rpcs3PatchFolder = null;
