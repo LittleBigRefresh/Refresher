@@ -45,9 +45,7 @@ public class UploadPatchworkConfigurationStep : Step
             return this.Fail("You didn't specify the server URL to patch to! \n\nPatch was cancelled.");
 
         _config.Patchwork.ServerUrl = url;
-        _config.Patchwork.DigestKey = this.Pipeline.AutoDiscover?.UsesCustomDigestKey ?? false
-            ? "CustomServerDigest"
-            : null;
+        _config.Patchwork.DigestKey = this.Pipeline.AutoDiscover?.DigestKeys?.Sha1;
         _config.Patchwork.EnableJoinKey = this.UserInputs.EnableJoinKey;
         _config.Patchwork.JoinKey = this.UserInputs.EnteredJoinKey;
 
