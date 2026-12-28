@@ -46,7 +46,9 @@ public class MainForm : RefresherForm
             new Label { Text = "LittleBigPlanet:" },
             new Button((_, _) => this.ShowChild<LbpPS3PatchForm>()) { Text = "Patch LBP1/2/3 on PS3" },
             new Button((_, _) => this.ShowChild<LbpPS3ReconfigureForm>()) { Text = "Reconfigure Patched LBPs on PS3" },
+
             new Button((_, _) => this.ShowChild<LbpRPCS3PatchForm>()) { Text = "Install Patches for LBP1/2/3 on RPCS3" },
+            new Button((_, _) => this.ShowChild<Lbp3PS4PatchForm>()) { Text = "Patch LBP3 on PS4 via Bluesphere" },
 
             new Label(), // line break
 

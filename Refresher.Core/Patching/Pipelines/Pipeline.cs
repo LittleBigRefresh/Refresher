@@ -99,7 +99,7 @@ public abstract class Pipeline : IAccessesPlatform
         this.Context = context;
         this._steps = new List<Step>(this.StepTypes.Count + 1);
 
-        // If this patch is platform-dependent, and needs an accessor add the respective one based on the enum value
+        // If this patch is platform-dependent, and needs an accessor, add the respective one based on the enum value
         if (context.TargetPlatform != TargetPlatform.Any && this.NeedsAccessor)
         {
             // TODO maybe move this to a helper method?
@@ -107,6 +107,7 @@ public abstract class Pipeline : IAccessesPlatform
             {
                 TargetPlatform.PS3 => typeof(SetupPS3AccessorStep),
                 TargetPlatform.RPCS3 => typeof(SetupEmulatorAccessorStep),
+                TargetPlatform.PS4 => typeof(SetupPS4AccessorStep),
                 _ => null
             };
             

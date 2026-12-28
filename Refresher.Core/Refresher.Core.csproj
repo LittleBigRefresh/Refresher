@@ -25,6 +25,7 @@
     <ItemGroup>
         <EmbeddedResource Include="Resources\ps3\**\*" />
         <EmbeddedResource Include="Resources\rpcs3\**\*" />
+        <EmbeddedResource Include="Resources\ps4\**\*" />
     </ItemGroup>
 
 </Project>

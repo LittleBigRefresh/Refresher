@@ -13,6 +13,10 @@ public abstract class PatchAccessor
     public abstract IEnumerable<string> GetFilesInDirectory(string path);
     public abstract Stream OpenRead(string path);
     public abstract Stream OpenWrite(string path);
+    public virtual void CloseWrite(Stream writeStream)
+    {
+        writeStream.Flush();
+    }
     public abstract void RemoveFile(string path);
     public abstract void CreateDirectory(string path);
 
@@ -27,7 +31,7 @@ public abstract class PatchAccessor
         return outFile;
     }
 
-    public void UploadFile(string inPath, string outPath)
+    public virtual void UploadFile(string inPath, string outPath)
     {
         using FileStream inStream = File.OpenRead(inPath);
         using Stream outStream = this.OpenWrite(outPath);

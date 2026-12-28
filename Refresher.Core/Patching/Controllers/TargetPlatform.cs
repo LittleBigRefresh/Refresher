@@ -8,4 +8,5 @@ public enum TargetPlatform
     Any,
     PS3,
     RPCS3,
+    PS4,
 }

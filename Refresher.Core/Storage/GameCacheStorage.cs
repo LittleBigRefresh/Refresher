@@ -20,6 +20,7 @@ public static class GameCacheStorage
             // FIXME: no native MessageBox in Refresher.Core
             // MessageBox.Show($"Couldn't create the directory for the games cache: {e.Message}\n" +
             //                 $"This error is rare and I don't know how to cleanly handle this scenario so Refresher is just gonna exit.");
+            RefresherState.Logger.LogError(LogType.InfoRetrieval, $"IOException happened while creating directory at '{FullCacheDirectory}': {e}");
             Environment.Exit(1); // shrug
         }
     }
